@@ -92,6 +92,13 @@ getNextInvoiceNoPurchase(
     )
   } 
 
+addEditDataCreditDate(url: string, json: object): Observable<any> {
+  const apiUrl = `${environment.apiBaseUrl}${url}`;
+
+  return this.http.post<any>(apiUrl, json);
+}
+
+
   addEditDataAnother(url: string, body: any): Observable<any> {
   const apiUrl = `${environment.apiBaseUrl}${url}`;
   return this.http.post<any>(apiUrl, body);

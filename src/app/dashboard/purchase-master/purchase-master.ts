@@ -267,11 +267,11 @@ goToPdf(data: any) {
 
 addEditData(data?: any) {
   const dialogRef = this.dialog.open(AddEditPurchaseMaster, {
-    width: '99vw',
     maxWidth: '2000px',
-    maxHeight: '95vh',
-    
-    disableClose: false, // allow close on outside click
+  height: '99vh',
+  maxHeight: '99vh',
+  disableClose: false,
+  panelClass: 'invoice-dialog',
     data: data || null
   });
 

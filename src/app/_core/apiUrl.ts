@@ -143,7 +143,19 @@ deleteNarration:'SoftDataAPI/delete-narration',
 
 
  salePurchaseLadgerAccountBase:'SoftDataAPI/get-account-ledger',
- 
+
+
+
+ addEditDabitNote:'SoftDataAPI/add-edit-DabitNoteSale',
+ dabitNoteaByCompanyId:'SoftDataAPI/dabit-notes',
+ dabitNoteById:'SoftDataAPI/get-DabitNote-by-id',
+ deleteDabitNoteById:'SoftDataAPI/deleteDabiteNot',
+
+
+ addEditCraditNote:'SoftDataAPI/add-edit-cradit-note-purchase',
+ getCraditNoteByCompanyId:'SoftDataAPI/get-cradit-note-for-purchase-by-company-id',
+ getCraditNoteById:'SoftDataAPI/get-CraditNoteForPurchase-by-id',
+ deleteCraditNote:'SoftDataAPI/delete-CraditNoteForPurchase',
 
 
 

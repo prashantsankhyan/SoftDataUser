@@ -4,6 +4,12 @@ import { Dashboard } from './dashboard';
 
 const routes: Routes = [
   {
+  path: '',
+  redirectTo: 'accountMaster',
+  pathMatch: 'full'
+},
+  
+  {
     path:'',component:Dashboard,children:[
       {
         path:'groupMaster',
@@ -111,6 +117,16 @@ const routes: Routes = [
       {
         path:'stockManagement',
         loadChildren:()=>import('./stock-management/stock-management-module').then(m=>m.StockManagementModule)
+    },
+
+     {
+        path:'dabitNote',
+        loadChildren:()=>import('./dabit-note/dabit-note-module').then(m=>m.DabitNoteModule)
+    },
+
+      {
+        path:'creditNote',
+        loadChildren:()=>import('./credit-note/credit-note-module').then(m=>m.CreditNoteModule)
     },
 
     

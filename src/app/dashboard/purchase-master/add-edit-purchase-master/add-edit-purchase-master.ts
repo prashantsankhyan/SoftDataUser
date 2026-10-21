@@ -21,7 +21,7 @@ import { AddEditUnitMaster } from '../../unit-master/add-edit-unit-master/add-ed
 
 import { MatSelect } from '@angular/material/select';
 import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatTooltip, MatTooltipModule } from '@angular/material/tooltip';
 import { PurchasePdf } from '../purchase-pdf/purchase-pdf';
 import { ConfirmPurchasePItemDelete } from '../confirm-purchase-pitem-delete/confirm-purchase-pitem-delete';
 
@@ -128,14 +128,22 @@ onKeyDown(event: KeyboardEvent) {
   }
 }
   
-focusNextRegd(select: MatSelect) {
+focusNextRegd(select: MatSelect): void {
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
 
-      const current = select._elementRef.nativeElement;
+      const current =
+        select._elementRef.nativeElement as HTMLElement;
+
+      console.log('CURRENT:', current);
+
       const form = current.closest('form');
-      if (!form) return;
+
+      if (!form) {
+        console.log('❌ FORM NOT FOUND');
+        return;
+      }
 
       const elements = Array.from(
         form.querySelectorAll(`
@@ -150,10 +158,52 @@ focusNextRegd(select: MatSelect) {
         !el.hasAttribute('readonly')
       ) as HTMLElement[];
 
-      const index = elements.indexOf(current);
+      console.log('TOTAL ELEMENTS:', elements.length);
 
-      if (index > -1 && index < elements.length - 1) {
-        elements[index + 1].focus();
+      const currentIndex = elements.indexOf(current);
+
+      console.log('CURRENT INDEX:', currentIndex);
+
+      elements.forEach((el, i) => {
+
+        console.log(
+          i,
+          'tag:',
+          el.tagName,
+          'control:',
+          el.getAttribute('formcontrolname'),
+          'name:',
+          el.getAttribute('name'),
+          'id:',
+          el.id
+        );
+
+      });
+
+      if (
+        currentIndex >= 0 &&
+        currentIndex < elements.length - 1
+      ) {
+
+        const next = elements[currentIndex + 1];
+
+        console.log('👉 NEXT ELEMENT:', next);
+        console.log(
+          '👉 NEXT CONTROL:',
+          next.getAttribute('formcontrolname')
+        );
+
+        next.focus();
+
+        console.log(
+          '👉 ACTIVE ELEMENT:',
+          document.activeElement
+        );
+
+      } else {
+
+        console.log('❌ NEXT ELEMENT NOT FOUND');
+
       }
 
     });
@@ -202,6 +252,8 @@ deleteButtons!: QueryList<ElementRef<HTMLButtonElement>>;
 addButtons!: QueryList<ElementRef<HTMLButtonElement>>;
 @ViewChild('valueInput')
 valueInput!: ElementRef<HTMLInputElement>;
+@ViewChild('billNo')
+billNoInput!: ElementRef<HTMLInputElement>;
 @ViewChild('value1Input')
 value1Input!: ElementRef<HTMLInputElement>;
 @ViewChild('saveButton') saveButton!: ElementRef<HTMLButtonElement>;
@@ -212,6 +264,8 @@ addNewButton!: ElementRef<HTMLButtonElement>;
 invoiceDateInput!: ElementRef<HTMLInputElement>;
 @ViewChildren('taxSelect')
 taxSelects!: QueryList<MatSelect>;
+@ViewChild('advanceInput')
+advanceInput!: ElementRef<HTMLInputElement>;
  isSaving = false;
  showSpiner = true;
   submit = false ;
@@ -261,6 +315,7 @@ taxSearchCtrls: { [key: number]: FormControl } = {};
 filteredTaxes: { [key: number]: any[] } = {};
 currentRow = -1;
 showAddNewOption = false;
+
 
 private itemArrowLeftBack = false;
 private itemEnterNavigation = false;
@@ -331,33 +386,73 @@ this.getInvoiceHeading();
     }
 
   });
-    this.searchCtrl.valueChanges.subscribe(search => {
+   
+this.searchCtrl.valueChanges.subscribe(search => {
 
-  search = (search || '').toLowerCase();
+  const currentSearch = (search || '').toLowerCase();
 
   switch (this.currentDropdown) {
 
-    case 'party':
-      this.filteredLists['party'] = this.listOfAllAccount.filter(x =>
-        (x.accountName || '').toLowerCase().includes(search)
-      ).sort((a, b) => {
-      const aName = (a.accountName || '').toLowerCase();
-      const bName = (b.accountName || '').toLowerCase();
+    case 'party': {
 
-      const aStarts = aName.startsWith(search);
-      const bStarts = bName.startsWith(search);
+      // Check whether any account starts with the entered text
+      const hasMatch = !currentSearch ||
+        this.listOfAllAccount.some(x =>
+          (x.accountName || '')
+            .trim()
+            .toLowerCase()
+            .startsWith(currentSearch.trim())
+        );
 
-      if (aStarts && !bStarts) return -1;
-      if (!aStarts && bStarts) return 1;
+      // If no party matches, restore the previous valid search
+      if (!hasMatch) {
+        const input = document.activeElement as HTMLInputElement | null;
+        const previousValue = currentSearch.slice(0, -1);
 
-      return aName.localeCompare(bName);
-    });
-     
+        this.searchCtrl.setValue(previousValue, {
+          emitEvent: false
+        });
+
+        this.filteredLists['party'] = this.listOfAllAccount
+          .filter(x =>
+            (x.accountName || '')
+              .trim()
+              .toLowerCase()
+              .startsWith(previousValue.trim())
+          )
+          .sort((a, b) =>
+            (a.accountName || '').localeCompare(b.accountName || '')
+          );
+
+        // Keep the search input focused
+        input?.focus();
+        break;
+      }
+
+      // Normal filtering and sorting
+      this.filteredLists['party'] = this.listOfAllAccount
+        .filter(x =>
+          (x.accountName || '')
+            .toLowerCase()
+            .includes(currentSearch.trim())
+        )
+        .sort((a, b) => {
+
+          const aName = (a.accountName || '').toLowerCase();
+          const bName = (b.accountName || '').toLowerCase();
+
+          const aStarts = aName.startsWith(currentSearch.trim());
+          const bStarts = bName.startsWith(currentSearch.trim());
+
+          if (aStarts && !bStarts) return -1;
+          if (!aStarts && bStarts) return 1;
+
+          return aName.localeCompare(bName);
+        });
+
       break;
+    }
 
-
-
-     
   }
 
 });
@@ -517,7 +612,19 @@ onDropdownClosed(select: MatSelect, controlName: string) {
 //     return;
 //   }
 // }
+
+
 onPartyKeyDown(event: KeyboardEvent) {
+  if (event.altKey && event.key.toLowerCase() === 'c') {
+    event.preventDefault();
+    event.stopPropagation();
+
+    console.log('ALT + C detected on Party Name');
+
+    this.openAccountMaster();
+    return;
+  }
+
 
   // LEFT ARROW → Invoice Date
   if (event.key === 'ArrowLeft') {
@@ -557,29 +664,113 @@ onPartyKeyDown(event: KeyboardEvent) {
   }
 }
 
+// onPartySearchKeyDown(event: KeyboardEvent): void {
+
+//   if (event.key !== 'ArrowLeft') {
+//     return;
+//   }
+
+//   event.preventDefault();
+//   event.stopPropagation();
+
+//   // Close Party dropdown
+//   this.accountSelect.close();
+
+//   // Go to Invoice Date
+//   setTimeout(() => {
+//     this.invoiceDateInput?.nativeElement.focus();
+
+//     const input = this.invoiceDateInput?.nativeElement;
+
+//     if (input) {
+//       const length = input.value?.length || 0;
+//       input.setSelectionRange(length, length);
+//     }
+//   }, 100);
+// }
+
+
 onPartySearchKeyDown(event: KeyboardEvent): void {
 
-  if (event.key !== 'ArrowLeft') {
+  // ARROW LEFT: Close dropdown and go to Invoice Date
+  if (event.key === 'ArrowLeft') {
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.accountSelect.close();
+
+    setTimeout(() => {
+      this.invoiceDateInput?.nativeElement.focus();
+
+      const input = this.invoiceDateInput?.nativeElement;
+
+      if (input) {
+        const length = input.value?.length || 0;
+        input.setSelectionRange(length, length);
+      }
+    }, 100);
+
     return;
   }
 
-  event.preventDefault();
-  event.stopPropagation();
+  // Allow shortcut keys and navigation keys
+  if (
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    [
+      'Backspace',
+      'Delete',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Tab',
+      'Escape',
+      'Enter',
+      'Home',
+      'End'
+    ].includes(event.key)
+  ) {
+    return;
+  }
 
-  // Close Party dropdown
-  this.accountSelect.close();
+  // Only check printable characters
+  if (event.key.length !== 1) {
+    return;
+  }
 
-  // Go to Invoice Date
-  setTimeout(() => {
-    this.invoiceDateInput?.nativeElement.focus();
+  const input = event.target as HTMLInputElement;
 
-    const input = this.invoiceDateInput?.nativeElement;
+  const currentValue = input.value || '';
+  const start = input.selectionStart ?? currentValue.length;
+  const end = input.selectionEnd ?? currentValue.length;
 
-    if (input) {
-      const length = input.value?.length || 0;
-      input.setSelectionRange(length, length);
-    }
-  }, 100);
+  const nextValue =
+    currentValue.substring(0, start) +
+    event.key +
+    currentValue.substring(end);
+
+  const searchValue = nextValue.trim().toLowerCase();
+
+  if (!searchValue) {
+    return;
+  }
+
+  // Check whether any party starts with the typed search
+  const hasMatch = (this.listOfAllAccount || []).some(
+    (account: any) =>
+      (account.accountName || '')
+        .trim()
+        .toLowerCase()
+        .startsWith(searchValue)
+  );
+
+  // Block the extra character if no party matches
+  if (!hasMatch) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
 }
 onShipToKeyDown(event: KeyboardEvent): void {
 
@@ -594,6 +785,7 @@ onShipToKeyDown(event: KeyboardEvent): void {
     this.accountSelect.focus();
   }, 0);
 }
+
 
 onTaxClosed(select: MatSelect, index: number) {
 
@@ -614,7 +806,6 @@ onTaxClosed(select: MatSelect, index: number) {
   }
 
 }
-
 
 
 handleMatSelectEnter(select: MatSelect, controlName: string) {
@@ -667,54 +858,61 @@ onHeadingKeyDown(event: KeyboardEvent) {
   }
 }
 
+
 @HostListener('document:keydown', ['$event'])
-handleKeyboardShortcuts(event: KeyboardEvent) {
+handleKeyboardShortcuts(event: KeyboardEvent): void {
 
-  const activeElement = document.activeElement;
+  const key = event.key.toLowerCase();
 
-  if (event.altKey && event.key.toLowerCase() === 'c') {
+  if (event.altKey && key === 'c') {
+   
+    const activeElement = document.activeElement as HTMLElement | null;
 
-    // // Account
-    // if (activeElement === this.accountSelect?.nativeElement) {
-    //   event.preventDefault();
-    //   this.openAccountMaster();
-    //   return;
-    // }
+    // Party Name mat-select
+    const partySelect = this.accountSelect?._elementRef?.nativeElement as HTMLElement;
 
-        if (event.altKey && event.key.toLowerCase() === 'c') {
-     if (
-      activeElement === this.accountSelect?._elementRef.nativeElement ||
-      this.accountSelect?.focused
-  ) {
-    event.preventDefault();
-    this.openAccountMaster();
-  }
-  }
-    
+    const isPartyFocused =
+      activeElement === partySelect ||
+      partySelect?.contains(activeElement) ||
+      this.accountSelect?.focused === true;
+
+    if (isPartyFocused) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.openAccountMaster();
+      return;
+    }
+
+    // Ship To
     if (activeElement === this.accountShipTo?.nativeElement) {
       event.preventDefault();
       this.openAccountMaster();
       return;
     }
-   const isTransportFocused = this.slectTransport?.some(
-  (el) => el.nativeElement === activeElement
-);
 
-if (isTransportFocused) {
-  event.preventDefault();
-  this.openTransport();
-  return;
-}
+    // Transport
+    const isTransportFocused = this.slectTransport?.some(
+      el => el.nativeElement === activeElement
+    );
 
+    if (isTransportFocused) {
+      event.preventDefault();
+      this.openTransport();
+      return;
+    }
+
+    // Invoice Heading
     if (activeElement === this.invoiceHeading?.nativeElement) {
       event.preventDefault();
       this.openInvouveHeadingMaster();
       return;
     }
 
-    // ✅ Check ALL item selects
+    // Item
     const isItemFocused = this.slectItem?.some(
-      (el) => el.nativeElement === activeElement
+      el =>
+        el.nativeElement === activeElement ||
+        el.nativeElement.contains(activeElement)
     );
 
     if (isItemFocused) {
@@ -723,20 +921,24 @@ if (isTransportFocused) {
       return;
     }
 
-
-       // ✅ Check ALL item selects
+    // Unit
     const isUnitFocused = this.unit?.some(
-      (el) => el.nativeElement === activeElement
+      el =>
+        el.nativeElement === activeElement ||
+        el.nativeElement.contains(activeElement)
     );
 
     if (isUnitFocused) {
       event.preventDefault();
-      this.addUnitShorcut()
+      this.addUnitShorcut();
       return;
     }
-      // ✅ Check ALL item selects
+
+    // Tax
     const isTaxFocused = this.slectTax?.some(
-      (el) => el.nativeElement === activeElement
+      el =>
+        el.nativeElement === activeElement ||
+        el.nativeElement.contains(activeElement)
     );
 
     if (isTaxFocused) {
@@ -744,16 +946,13 @@ if (isTransportFocused) {
       this.openTaxTable();
       return;
     }
-    
   }
-  
 
-  
- if (event.altKey && event.key.toLowerCase() === 'f') {
+  // Alt + F
+  if (event.altKey && key === 'f') {
     event.preventDefault();
     this.showTransportManual = !this.showTransportManual;
 
-    // Optional: clear or focus input when shown
     if (this.showTransportManual) {
       setTimeout(() => {
         this.transportManualInput?.nativeElement.focus();
@@ -761,16 +960,17 @@ if (isTransportFocused) {
     }
   }
 
-
-   if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'x') {
+  // Ctrl + Shift + X
+  if (event.ctrlKey && event.shiftKey && key === 'x') {
     event.preventDefault();
 
     if (this.currentRow > 0) {
       this.removeInvoiceDetailRow(this.currentRow);
     }
   }
-  
 }
+
+
 
   
 
@@ -851,14 +1051,14 @@ onItemKeyDown(
   }
 }
 ngAfterViewInit(): void {
-
   document.addEventListener(
     'keydown',
-    this.handleItemArrowLeft,
+    this.handlePurchaseArrowLeft,
     true
   );
 }
-handleItemArrowLeft = (event: Event): void => {
+
+handlePurchaseArrowLeft = (event: Event): void => {
 
   const keyboardEvent = event as KeyboardEvent;
 
@@ -870,10 +1070,6 @@ handleItemArrowLeft = (event: Event): void => {
     return;
   }
 
-  // =====================================================
-  // CURRENT ACTIVE ELEMENT
-  // =====================================================
-
   const active =
     document.activeElement as HTMLElement | null;
 
@@ -881,11 +1077,8 @@ handleItemArrowLeft = (event: Event): void => {
     return;
   }
 
-
-  // =====================================================
   // =====================================================
   // TAX SELECT
-  // =====================================================
   // =====================================================
 
   let taxSelect: HTMLElement | null = null;
@@ -905,65 +1098,64 @@ handleItemArrowLeft = (event: Event): void => {
       ) as HTMLElement | null;
   }
 
-
   // =====================================================
   // TAX FOUND
   // =====================================================
 
-  if (taxSelect) {
+ if (taxSelect) {
 
-    const row =
-      taxSelect.closest('tr') as HTMLElement | null;
+  const id =
+    taxSelect.getAttribute('id') || '';
 
-    if (!row) {
-      return;
-    }
+  // Example:
+  // taxSelect0
+  // taxSelect1
+  // taxSelect2
 
-    const rows =
-      Array.from(
-        document.querySelectorAll(
-          'tbody[formArrayName="purchaseInvoiceDetails"] tr'
-        )
-      );
+  let index = -1;
 
-    const index =
-      rows.indexOf(row);
+  const match = id.match(/(\d+)$/);
 
-    if (index < 0) {
-      return;
-    }
+  if (match) {
+    index = Number(match[1]);
+  }
 
-    console.log(
-      'ARROW LEFT -> TAX:',
-      index
+  if (index < 0) {
+    console.warn(
+      'Purchase Tax row index not found:',
+      id
     );
-
-    // ===================================================
-    // STOP MAT-SELECT
-    // ===================================================
-
-    keyboardEvent.preventDefault();
-    keyboardEvent.stopPropagation();
-    keyboardEvent.stopImmediatePropagation();
-
-    // ===================================================
-    // GO BACK FROM TAX
-    // ===================================================
-
-    setTimeout(() => {
-
-      this.goBackFromTax(index);
-
-    }, 0);
-
     return;
   }
 
+  console.log(
+    'PURCHASE ARROW LEFT -> TAX:',
+    index
+  );
+
+  // ===================================================
+  // STOP MAT-SELECT
+  // ===================================================
+
+  keyboardEvent.preventDefault();
+  keyboardEvent.stopPropagation();
+  keyboardEvent.stopImmediatePropagation();
+
+  // ===================================================
+  // GO BACK FROM CURRENT TAX ROW
+  // ===================================================
+
+  setTimeout(() => {
+
+    this.goBackFromTax(index);
+
+  }, 0);
+
+  return;
+}
 
   // =====================================================
-  // =====================================================
   // ITEM SELECT
-  // =====================================================
   // =====================================================
 
   let itemSelect: HTMLElement | null = null;
@@ -983,7 +1175,6 @@ handleItemArrowLeft = (event: Event): void => {
       ) as HTMLElement | null;
   }
 
-
   // =====================================================
   // NOT ITEM
   // =====================================================
@@ -991,7 +1182,6 @@ handleItemArrowLeft = (event: Event): void => {
   if (!itemSelect) {
     return;
   }
-
 
   // =====================================================
   // GET ITEM ROW INDEX
@@ -1009,12 +1199,10 @@ handleItemArrowLeft = (event: Event): void => {
     return;
   }
 
-
   console.log(
-    'ARROW LEFT -> ITEM:',
+    'PURCHASE ARROW LEFT -> ITEM:',
     index
   );
-
 
   // =====================================================
   // STOP MAT-SELECT
@@ -1023,7 +1211,6 @@ handleItemArrowLeft = (event: Event): void => {
   keyboardEvent.preventDefault();
   keyboardEvent.stopPropagation();
   keyboardEvent.stopImmediatePropagation();
-
 
   // =====================================================
   // MOVE BACK
@@ -1063,7 +1250,6 @@ handleItemArrowLeft = (event: Event): void => {
 
       return;
     }
-
 
     // ===================================================
     // ROW 1+ -> PREVIOUS ROW ADD BUTTON
@@ -1276,45 +1462,209 @@ getSaleShortCode(typeOfSale: string): string {
     .toUpperCase();
 }
 
-formatDateInput(event: any) {
-  const input = event.target as HTMLInputElement;
-  let rawValue = input.value.trim();
 
-  // 1️⃣ If user entered MM-dd-yyyy manually
-  const manualMatch = rawValue.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-  if (manualMatch) {
-    const [_, month, day, year] = manualMatch;
-    const date = new Date(`${year}-${month}-${day}`);
 
-    if (!isNaN(date.getTime())) {
-      // valid manual date → keep it
-      input.value = rawValue;
-      this.updateFormControl(input, rawValue);
-      return;
-    }
+formatDateInput(event: Event): void {
+
+  const input =
+    event.target as HTMLInputElement;
+
+  const rawValue =
+    input.value.trim();
+
+
+  // Existing formatted date edit करने दें
+  if (rawValue.includes('-')) {
+
+    const cleaned =
+      rawValue
+        .replace(/[^\d-]/g, '')
+        .substring(0, 10);
+
+    input.value = cleaned;
+
+    this.updateFormControl(
+      input,
+      cleaned
+    );
+
+    return;
   }
 
-  // 2️⃣ If user entered digits only (like 20250205)
-  let digits = rawValue.replace(/\D/g, "");
-  if (digits.length >= 6) {
-    const year = digits.substring(0, 4);
-    const month = digits.substring(4, 6);
-    const day = digits.substring(6) || '01';
 
-    const date = new Date(`${year}-${month}-${day}`);
+  const digits =
+    rawValue
+      .replace(/\D/g, '')
+      .substring(0, 8);
 
-    if (!isNaN(date.getTime())) {
-      const formatted = this.formatDateForInput(date);
+
+  // ==========================================
+  // 8 DIGITS: DDMMYYYY
+  // Example: 04042026 → 04-04-2026
+  // ==========================================
+
+  if (digits.length === 8) {
+
+    const day =
+      digits.substring(0, 2);
+
+    const month =
+      digits.substring(2, 4);
+
+    const year =
+      digits.substring(4, 8);
+
+    const formatted =
+      `${day}-${month}-${year}`;
+
+    input.value = formatted;
+
+    this.updateFormControl(
+      input,
+      formatted
+    );
+
+    return;
+  }
+
+
+  // ==========================================
+  // 6 DIGITS: DMYYYY
+  // Example: 442026 → 04-04-2026
+  // ==========================================
+
+  if (digits.length === 6) {
+
+    const day =
+      digits.substring(0, 1);
+
+    const month =
+      digits.substring(1, 2);
+
+    const year =
+      digits.substring(2, 6);
+
+    /*
+      04042026 type करते समय पहले 6 digits
+      "040420" होंगे। Year 0420 invalid है,
+      इसलिए उस समय format नहीं होगा।
+    */
+    if (Number(year) >= 1900) {
+
+      const formatted =
+        `${day.padStart(2, '0')}-` +
+        `${month.padStart(2, '0')}-` +
+        `${year}`;
+
       input.value = formatted;
-      this.updateFormControl(input, formatted);
+
+      this.updateFormControl(
+        input,
+        formatted
+      );
+
       return;
     }
   }
 
-  // 3️⃣ Invalid → use current date
-  const today = this.formatDateForInput(new Date());
-  input.value = today;
-  this.updateFormControl(input, today);
+
+  // अधूरी value को वैसा ही रहने दें
+  input.value = digits;
+
+  this.updateFormControl(
+    input,
+    digits
+  );
+}
+validateDateInput(event: Event): void {
+
+  const input =
+    event.target as HTMLInputElement;
+
+  const value =
+    input.value.trim();
+
+  // Empty रहने देना हो तो
+  if (!value) {
+    this.updateFormControl(input, '');
+    return;
+  }
+
+  const match =
+    value.match(
+      /^(\d{2})-(\d{2})-(\d{4})$/
+    );
+
+  if (!match) {
+    this.setTodayDate(input);
+    return;
+  }
+
+  const day =
+    Number(match[1]);
+
+  const month =
+    Number(match[2]);
+
+  const year =
+    Number(match[3]);
+
+  if (!this.isValidDate(day, month, year)) {
+    this.setTodayDate(input);
+    return;
+  }
+
+
+  const formatted =
+    `${String(day).padStart(2, '0')}-` +
+    `${String(month).padStart(2, '0')}-` +
+    `${year}`;
+
+  input.value = formatted;
+
+  this.updateFormControl(
+    input,
+    formatted
+  );
+}
+private isValidDate(
+  day: number,
+  month: number,
+  year: number
+): boolean {
+
+  if (
+    year < 1900 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1
+  ) {
+    return false;
+  }
+
+  const daysInMonth =
+    new Date(year, month, 0).getDate();
+
+  return day <= daysInMonth;
+}
+private setTodayDate(
+  input: HTMLInputElement
+): void {
+
+  const today =
+    new Date();
+
+  const formatted =
+    `${String(today.getDate()).padStart(2, '0')}-` +
+    `${String(today.getMonth() + 1).padStart(2, '0')}-` +
+    `${today.getFullYear()}`;
+
+  input.value = formatted;
+
+  this.updateFormControl(
+    input,
+    formatted
+  );
 }
 
 private updateFormControl(input: HTMLInputElement, value: string) {
@@ -1325,7 +1675,24 @@ private updateFormControl(input: HTMLInputElement, value: string) {
 }
 
 
+showRemarksTooltip(
+  tooltip: MatTooltip,
+  value: unknown
+): void {
 
+  const remarks =
+    String(value ?? '').trim();
+
+  setTimeout(() => {
+
+    if (remarks) {
+      tooltip.show();
+    } else {
+      tooltip.hide();
+    }
+
+  }, 0);
+}
 
 
 
@@ -1419,6 +1786,37 @@ this.toggle(row, 'pack2', cfg?.pack2Purchase);
 
 
 });
+
+  const billControls = [
+    'billNo',
+    'billDate',
+    'billAmount',
+    'taxAmount',
+    'freightAmount',
+    'advance'
+  ];
+
+  billControls.forEach(controlName => {
+
+    const control = this.addEditForm.get(controlName);
+
+    if (!control) {
+      return;
+    }
+
+    if (cfg?.billDetailsPurchase === false) {
+
+      // FALSE → DISABLE
+      control.disable({ emitEvent: false });
+
+    } else {
+
+      // TRUE → ENABLE
+      control.enable({ emitEvent: false });
+
+    }
+
+  });
 }
 
 private toggle(row: any, controlName: string, enabled: boolean) {
@@ -1751,69 +2149,173 @@ getHighlightedPartsItems(text: string, search: string) {
     after: text.substring(index + search.length)
   };
 }
+onItemOptionClick(event: MouseEvent, item: any, index: number): void {
+
+  if (!this.canSelectItem(item)) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    return;
+  }
+
+  // canSelectItem = true
+  // normal selection hone do
+}
+
+canSelectItem(item: any): boolean {
+  // Setting ON → allow negative/zero stock
+  if (this.screenConfig?.saleOfNegativeStock === true) {
+    return true;
+  }
+
+  // Setting OFF/null/0 → don't allow zero or negative stock
+  return (+item.closingQty || 0) > 0;
+}
+
+// onItemChange(index: number) {
+//   const row = this.purchaseInvoiceDetails.at(index) as FormGroup;
+//   const itemId = row.get('itemId')?.value;
+  
+
+//   if (!itemId) return;
+
+//   const selectedItem = this.listOfAllItem.find(
+//     x => x.itemId === Number(itemId)
+//   );
+ 
+//   if (!selectedItem) return;
+
+//   // row.patchValue({
+//   //   barcode: selectedItem.itemBarCodeOrPartNo || '',
+//   //   hsn: selectedItem.hsn || '',
+//   //   rate: selectedItem.saleRate || 0,
+//   //   mRate: selectedItem.mrpRate || 0,
+//   //   taxPercent: selectedItem.taxRate || 0,
+//   //   unit :selectedItem.unitInt || 0,
+//   //   taxableValueId:
+//   // selectedItem.cgstSgstSale > 0
+//   //   ? selectedItem.cgstSgstSale
+//   //   : selectedItem.igstSaleName > 0
+//   //   ? selectedItem.igstSaleName
+//   //   : null
+   
+//   // });
+//  const taxId =
+//   selectedItem.cgstSgstPurchase > 0
+//     ? Number(selectedItem.cgstSgstPurchase)
+//     : selectedItem.igstPurchase > 0
+//     ? Number(selectedItem.igstPurchase)
+//     : null;
+// this.filteredTaxes[index] = [...this.listOfTaxTableData];
+
+// row.patchValue({
+//   barcode: selectedItem.itemBarCodeOrPartNo || '',
+//   // qty:selectedItem.quantity || '',
+//   hsn: selectedItem.hsn || '',
+//   // rate: selectedItem.saleRate || 0,
+//   rate: selectedItem.purchaseRate || 0,
+//   mRate: selectedItem.mrpRate || 0,
+//   taxPercent: selectedItem.taxRate || 0,
+//   unit: selectedItem.unitInt || 0
+// });
+
+// setTimeout(() => {
+//   row.get('taxableValueId')?.setValue(taxId);
+//   this.cdr.detectChanges();
+//   this.onTaxChange(index);
+// }, 0);
+ 
+  
+//     this.formatQty(index);
+    
+//      this.onTaxChange(index);
+     
+//      setTimeout(() => {
+//     this.onRowTotalBlur(index);
+//   }, 0);
+  
+// }
 
 onItemChange(index: number) {
+
   const row = this.purchaseInvoiceDetails.at(index) as FormGroup;
   const itemId = row.get('itemId')?.value;
-  
 
   if (!itemId) return;
 
   const selectedItem = this.listOfAllItem.find(
     x => x.itemId === Number(itemId)
   );
- 
+
   if (!selectedItem) return;
 
-  // row.patchValue({
-  //   barcode: selectedItem.itemBarCodeOrPartNo || '',
-  //   hsn: selectedItem.hsn || '',
-  //   rate: selectedItem.saleRate || 0,
-  //   mRate: selectedItem.mrpRate || 0,
-  //   taxPercent: selectedItem.taxRate || 0,
-  //   unit :selectedItem.unitInt || 0,
-  //   taxableValueId:
-  // selectedItem.cgstSgstSale > 0
-  //   ? selectedItem.cgstSgstSale
-  //   : selectedItem.igstSaleName > 0
-  //   ? selectedItem.igstSaleName
-  //   : null
-   
-  // });
- const taxId =
-  selectedItem.cgstSgstPurchase > 0
-    ? Number(selectedItem.cgstSgstPurchase)
-    : selectedItem.igstPurchase > 0
-    ? Number(selectedItem.igstPurchase)
-    : null;
-this.filteredTaxes[index] = [...this.listOfTaxTableData];
+  // ==========================================
+  // PREVENT SELECTION OF RESTRICTED ITEM
+  // ==========================================
+  if (!this.canSelectItem(selectedItem)) {
 
-row.patchValue({
-  barcode: selectedItem.itemBarCodeOrPartNo || '',
-  // qty:selectedItem.quantity || '',
-  hsn: selectedItem.hsn || '',
-  // rate: selectedItem.saleRate || 0,
-  rate: selectedItem.purchaseRate || 0,
-  mRate: selectedItem.mrpRate || 0,
-  taxPercent: selectedItem.taxRate || 0,
-  unit: selectedItem.unitInt || 0
-});
+    // Previous item/value ko clear kar do
+    row.patchValue({
+      itemId: null
+    }, { emitEvent: false });
 
-setTimeout(() => {
-  row.get('taxableValueId')?.setValue(taxId);
-  this.cdr.detectChanges();
+    return;
+  }
+
+  // ==========================================
+  // TAX
+  // ==========================================
+
+  const taxId =
+    selectedItem.cgstSgstSale > 0
+      ? Number(selectedItem.cgstSgstSale)
+      : selectedItem.igstSaleName > 0
+        ? Number(selectedItem.igstSaleName)
+        : null;
+
+  this.filteredTaxes[index] = [...this.listOfTaxTableData];
+
+  // ==========================================
+  // ITEM DETAILS
+  // ==========================================
+
+  row.patchValue({
+    barcode: selectedItem.itemBarCodeOrPartNo || '',
+    hsn: selectedItem.hsn || '',
+    rate: Number(selectedItem.saleRate || 0).toFixed(2),
+    mRate: selectedItem.mrpRate || 0,
+    taxPercent: selectedItem.taxRate || 0,
+    unit: selectedItem.unitInt || 0
+  });
+
+  // ==========================================
+  // TAX CHANGE
+  // ==========================================
+
+  setTimeout(() => {
+
+    row.get('taxableValueId')?.setValue(taxId);
+
+    this.cdr.detectChanges();
+
+    this.onTaxChange(index);
+
+  }, 0);
+
+  // ==========================================
+  // QTY FORMAT
+  // ==========================================
+
+  this.formatQty(index);
+
   this.onTaxChange(index);
-}, 0);
- 
-  
-    this.formatQty(index);
-    
-     this.onTaxChange(index);
-     
-     setTimeout(() => {
+
+  // ==========================================
+  // ROW TOTAL
+  // ==========================================
+
+  setTimeout(() => {
     this.onRowTotalBlur(index);
   }, 0);
-  
 }
 
 onBarcodeScan(event: KeyboardEvent, index: number): void {
@@ -2056,6 +2558,13 @@ this.isLoading = false;
         rgpNo: d.RGPNo,
 
         freight: d.Freight,
+        billNo:d.BillNo,
+       
+  billDate:d.BillDate,
+  billAmount:d.BillAmount,
+  taxAmount:d.taxAmount,
+  freightAmount:d.freightAmount,
+  advance:d.Advance,
         packages: d.Packages,
         pvtMark: d.PvtMark,
 
@@ -2405,11 +2914,82 @@ onOtherCharge1Selected(): void {
   }, 0);
 }
 
+currentTaxRowIndex: number = 0;
+setCurrentTaxRow(index: number): void {
+  this.currentTaxRowIndex = index;
+
+  console.log(
+    'CURRENT TAX ROW:',
+    this.currentTaxRowIndex
+  );
+}
+
+goBackFromValue(event: Event): void {
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  // Directly check screenConfig
+  if (this.screenConfig?.billDetailsPurchase === true) {
+
+    setTimeout(() => {
+
+      const advanceInput =
+        this.advanceInput?.nativeElement;
+
+      if (!advanceInput) {
+        return;
+      }
+
+      advanceInput.focus();
+      advanceInput.select();
+
+    }, 0);
+
+    return;
+  }
+
+  // Bill Details false होने पर Tax select पर जाए
+  this.focusTaxSelect();
+}
+focusTaxSelect(): void {
+
+  const taxSelects =
+    this.taxSelects?.toArray() || [];
+
+  if (taxSelects.length === 0) {
+
+    console.warn(
+      'No tax select found'
+    );
+
+    return;
+  }
+
+  // Last invoice row
+  const index =
+    taxSelects.length - 1;
+
+  const taxSelect =
+    taxSelects[index];
+
+  if (!taxSelect) {
+    return;
+  }
+
+  console.log(
+    'FOCUS TAX ROW:',
+    index
+  );
+
+  taxSelect.focus();
+}
+
 
 makeForm() {
   this.addEditForm = this.fb.group({
   purchaseInvoiceId: [0],
-  model: ['SaleInvoice'], // 👈 ADD THIS
+  model: ['purchaseInvoice'], // 👈 ADD THIS
   invoiceHeading: [''],
   invoiceHeadingInt: ['',Validators.required],
   companyId: [this.companyId],
@@ -2434,6 +3014,12 @@ claimDate: [new Date()],
   rgpNo: [''],
   dated: [''],
   freight: [''],
+  billNo:[''],
+  billDate:[''],
+  billAmount:[0],
+  taxAmount:[0],
+  freightAmount:[0],
+  advance:[0],
   packages: [''],
   pvtMark: [''],
   dueDate: [''],
@@ -2638,108 +3224,133 @@ this.taxSearchCtrls[index].valueChanges.subscribe(value => {
 
 
 
+
 handleAddRowKeyDown(
   event: KeyboardEvent,
   index: number
 ): void {
 
+  console.log(
+    'ADD BUTTON KEY:',
+    event.key,
+    'ROW:',
+    index
+  );
+
+
   // =====================================================
   // SHIFT
   // =====================================================
 
-  if (event.key === 'Shift') {
-
-    event.preventDefault();
-
-    // Focus your Value/Tax box
-    this.valueInput.nativeElement.focus();
-
-    return;
-  }
-
-  // =====================================================
-  // ARROW LEFT
-  // Add Button -> Tax Dropdown
-  // =====================================================
-
-  // =====================================================
-// ARROW LEFT
-// Add Button -> Tax Dropdown
-// =====================================================
-
-if (event.key === 'ArrowLeft') {
+if (event.key === 'Shift') {
 
   event.preventDefault();
   event.stopPropagation();
+  event.stopImmediatePropagation();
 
-  console.log(
-    'ARROW LEFT -> TAX DROPDOWN, ROW:',
-    index
-  );
+  const billNo =
+    document.getElementById('billNo') as HTMLInputElement | null;
 
-  // ===================================================
-  // GET TAX SELECTS
-  // ===================================================
+  const value =
+    document.getElementById('valueInput') as HTMLInputElement | null;
 
-  const taxSelectList =
-    this.taxSelects.toArray();
-
-  console.log(
-    'ARROW LEFT TAX SELECT COUNT:',
-    taxSelectList.length
-  );
-
-  // ===================================================
-  // GET TAX SELECT FOR CURRENT ROW
-  // ===================================================
-
-  const taxSelect =
-    taxSelectList[index];
-
-  if (!taxSelect) {
-
-    console.log(
-      'ARROW LEFT: TAX SELECT NOT FOUND FOR ROW:',
-      index
-    );
-
-    return;
-  }
-
-  console.log(
-    'ARROW LEFT TAX SELECT:',
-    taxSelect
-  );
-
-  // ===================================================
-  // FOCUS TAX DROPDOWN
-  // ===================================================
+  console.log('billDetailsPurchase:', this.screenConfig?.billDetailsPurchase);
+  console.log('BILL NO ELEMENT:', billNo);
+  console.log('VALUE ELEMENT:', value);
 
   setTimeout(() => {
 
-    taxSelect.focus();
+    if (this.screenConfig?.billDetailsPurchase === true) {
 
-    console.log(
-      'ARROW LEFT FINAL ACTIVE:',
-      document.activeElement
-    );
+      console.log('SHIFT -> BILL NO');
 
-  }, 50);
+      if (billNo) {
+        billNo.focus();
+        billNo.click();
+
+        console.log(
+          'BILL NO AFTER FOCUS:',
+          document.activeElement
+        );
+      }
+
+    } else {
+
+      console.log('SHIFT -> VALUE');
+
+      if (value) {
+        value.focus();
+        value.click();
+
+        console.log(
+          'VALUE AFTER FOCUS:',
+          document.activeElement
+        );
+      }
+
+    }
+
+  }, 100);
 
   return;
 }
 
+
   // =====================================================
-  // NORMAL ENTER -> ADD ROW
+  // ARROW LEFT
+  // =====================================================
+
+  if (event.key === 'ArrowLeft') {
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    console.log(
+      'ADD BUTTON -> ARROW LEFT:',
+      index
+    );
+
+    const taxSelect =
+      this.taxSelects?.toArray()[index];
+
+    if (!taxSelect) {
+
+      console.warn(
+        'TAX SELECT NOT FOUND:',
+        index
+      );
+
+      return;
+    }
+
+    setTimeout(() => {
+
+      taxSelect.focus();
+
+    }, 50);
+
+    return;
+  }
+
+
+  // =====================================================
+  // ENTER -> ADD NEW ROW
   // =====================================================
 
   if (event.key === 'Enter') {
 
     event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    console.log(
+      'ENTER -> ADD NEW ROW:',
+      index
+    );
 
     this.handleAddRow(index);
 
-    // Focus first control of the new row
     setTimeout(() => {
 
       const nextItem =
@@ -2747,9 +3358,17 @@ if (event.key === 'ArrowLeft') {
           'itemSelect' + (index + 1)
         );
 
-      nextItem?.focus();
+      if (nextItem) {
 
-    }, 0);
+        nextItem.focus();
+
+        console.log(
+          'ENTER -> NEXT ITEM:',
+          index + 1
+        );
+      }
+
+    }, 100);
 
     return;
   }
@@ -2975,48 +3594,7 @@ removeInvoiceDetailRow(index: number) {
     });
   });
 }
-// removeRowAndFocus(index: number) {
 
-//   const row = this.purchaseInvoiceDetails.at(index) as FormGroup;
-
-//   const qty = +row.get('qty')?.value || 0;
-//   const rate = +row.get('rate')?.value || 0;
-//   const rowTotal = +row.get('rowTotal')?.value || 0;
-
-//   if (qty > 0 || rate > 0 || rowTotal > 0) {
-
-//     const dialogRef = this.dialog.open(ConfirmItemDelete, {
-//       width: '400px',
-//       disableClose: true,
-//       data: {
-//         title: 'Delete Row',
-//         message: 'This row contains data. Are you sure you want to delete it?'
-//       }
-//     });
-
-//     dialogRef.afterClosed().subscribe(result => {
-
-//       if (!result) {
-//         return;
-//       }
-
-//       this.removeInvoiceDetailRow(index);
-
-//       setTimeout(() => {
-//         this.valueInput?.nativeElement.focus();
-//       });
-
-//     });
-
-//     return;
-//   }
-
-//   this.removeInvoiceDetailRow(index);
-
-//   setTimeout(() => {
-//     this.valueInput?.nativeElement.focus();
-//   });
-// }
 removeRowAndFocus(index: number) {
 
   const row = this.purchaseInvoiceDetails.at(index) as FormGroup;
@@ -3033,25 +3611,35 @@ removeRowAndFocus(index: number) {
 
   // Empty row -> delete directly
   if (qty === 0 && rowTotal === 0) {
-   console.log('Deleting directly - dialog should NOT open');
+
+    console.log('Deleting directly - dialog should NOT open');
+
     this.removeRowAndFocus1(index);
 
     setTimeout(() => {
-      this.valueInput?.nativeElement.focus();
+
+      if (this.screenConfig?.billDetailsPurchase === true) {
+
+        // TRUE → BILL NO
+        this.billNoInput?.nativeElement.focus();
+
+      } else {
+
+        // FALSE → VALUE
+        this.valueInput?.nativeElement.focus();
+
+      }
+
     });
 
     return;
   }
 
- 
-
-   this.snackBar.open('You cannot delete this row.', 'Close', {
-      duration: 3000,
-      horizontalPosition: 'center',
-      verticalPosition: 'top'
-    });
-
-
+  this.snackBar.open('You cannot delete this row.', 'Close', {
+    duration: 3000,
+    horizontalPosition: 'center',
+    verticalPosition: 'top'
+  });
 }
 listenRowCalculation(row: FormGroup) {
 
@@ -3256,8 +3844,14 @@ recalculateSubTotal() {
   const value = Number(this.addEditForm.get('value')?.value) || 0;
   const value1 = Number(this.addEditForm.get('value1')?.value) || 0;
 
+ const billTaxAmount =
+    Number(this.addEditForm.get('taxAmount')?.value) || 0;
+  const billFreight =
+    Number(this.addEditForm.get('freightAmount')?.value) || 0;
+  const advance =
+    Number(this.addEditForm.get('advance')?.value) || 0;
   // 3️⃣ Final subtotal
-  let subTotal = rowsTotal + value + value1;
+  let subTotal = rowsTotal + value + value1 + billTaxAmount + billFreight - advance;
 
   // precision-safe (keeps 108.99 exactly)
   subTotal = Math.round((subTotal + Number.EPSILON) * 100) / 100;
@@ -3265,10 +3859,15 @@ recalculateSubTotal() {
   const roundAndTotal = this.calculateRoundOff(subTotal);
 
   this.addEditForm.patchValue(
-    { subTotal,
-      roundAndTotal
-     },
-    { emitEvent: false }
+    // { subTotal,
+    //   roundAndTotal
+    //  },
+    // { emitEvent: false }
+     {
+    subTotal: Number(subTotal).toFixed(2),
+    roundAndTotal: Number(roundAndTotal).toFixed(2)
+  },
+  { emitEvent: false }
   );
 }
 onRowTotalBlur(index: number) {
@@ -3684,93 +4283,53 @@ onEnterNext(event: Event): void {
   }
 }
 
-clearZero(controlName: string): void {
-    const control = this.addEditForm.get(controlName);
+// clearZero(controlName: string): void {
+//     const control = this.addEditForm.get(controlName);
 
-    if (!control) return;
+//     if (!control) return;
 
-    if (Number(control.value) === 0) {
-      control.setValue('');
-    }
-  }
-
-
-  restoreZero(controlName: string): void {
-    const control = this.addEditForm.get(controlName);
-
-    if (!control) return;
-
-    if (control.value === '' || control.value == null) {
-      control.setValue(0);
-    }
-  }
-
-// onSubmit(): void {
-//   this.submit = true;
-
-//   if (this.addEditForm.invalid) return;
-
-//   const isEdit = !!this.addEditForm.value.purchaseInvoiceId,;
-
-//   const formValue = this.addEditForm.value;
-
-//  const payload = {
-//     ...formValue,
-
-//     // ✅ FORMAT DATES
-//     invoiceDate: this.formatDateForSave(formValue.invoiceDate),
-//     // claimDate: this.formatDateForSave(formValue.claimDate),
-
-//     // ✅ FIX QTY HERE
-//     purchaseInvoiceDetails: formValue.purchaseInvoiceDetails.map((row: any) => ({
-//       ...row,
-//       qty: row.qty ? Number(row.qty) : 0
-//     }))
-//   };
-
-//   this.http.addEditData(ApiUrl.addEditSale, payload).subscribe({
-//     next: () => {
-//       const headingId = this.addEditForm.value.invoiceHeadingInt;
-//       const invoiceNo = payload.invoiceNo;
-
-//       // ✅ Save last invoice number (ADD mode only)
-//       if (!isEdit) {
-//         localStorage.setItem(`INV_${this.companyId}_${headingId}`, invoiceNo);
-//       }
-
-//       // ✅ Dynamic message
-//       const message = isEdit
-//         ? 'Invoice updated successfully'
-//         : 'Invoice saved successfully';
-
-//       this.snackBar.open(message, 'Close', { duration: 3000 });
-//       this.dialogRef.close(true);
-//     },
-
-//     error: (err) => {
-//       console.error('Save error:', err);
-//       this.snackBar.open(
-//         'Something went wrong while saving invoice',
-//         'Close',
-//         { duration: 4000 }
-//       );
+//     if (Number(control.value) === 0) {
+//       control.setValue('');
 //     }
-//   });
-// }
-
-
-
-// calculateRoundOff(value: number): number {
-//   if (!value) return 0;
-
-//   const remainder = value % 100;
-
-//   if (remainder < 50) {
-//     return value - remainder; // round down
-//   } else {
-//     return value + (100 - remainder); // round up
 //   }
-// }
+
+clearZero(controlName: string): void {
+  const control = this.addEditForm.get(controlName);
+
+  if (control?.value === '0.00' || control?.value === 0) {
+    control.setValue('', { emitEvent: false });
+  }
+}
+
+  // restoreZero(controlName: string): void {
+  //   const control = this.addEditForm.get(controlName);
+
+  //   if (!control) return;
+
+  //   if (control.value === '' || control.value == null) {
+  //     control.setValue(0);
+  //   }
+  // }
+
+    restoreZero(controlName: string): void {
+  const control = this.addEditForm.get(controlName);
+
+  if (!control) return;
+
+  const value = control.value;
+
+  if (value === '' || value === null || value === undefined) {
+    control.setValue('0.00', { emitEvent: false });
+    return;
+  }
+
+  const num = Number(value);
+
+  if (!isNaN(num)) {
+    control.setValue(num.toFixed(2), { emitEvent: false });
+  }
+}
+
 
 
 submitFromButton(event: Event): void {
@@ -4052,54 +4611,6 @@ calculateRoundOff(value: number): number {
 
 
 
-// onSubmit(): void {
-//   this.submit = true;
-
-//   if (this.addEditForm.invalid) return;
-
-//   const isEdit = !!this.addEditForm.value.purchaseInvoiceId,;
-
-// const formValue = this.addEditForm.value;
-
-// const payload = {
-//   ...formValue,
-//   invoiceDate: this.formatDateForSave(formValue.invoiceDate),
-//   claimDate: this.formatDateForSave(formValue.claimDate)
-// };
-//   this.http.addEditData(ApiUrl.addEditSale, payload).subscribe({
-//     next: () => {
-
-//       const headingId = this.addEditForm.value.invoiceHeadingInt;
-//       const invoiceNo = payload.invoiceNo;
-
-//       // ✅ Save last invoice number (ADD mode only)
-//       if (!isEdit) {
-//         localStorage.setItem(`INV_${this.companyId}_${headingId}`, invoiceNo);
-//       }
-
-//       // ✅ Dynamic message
-//       const message = isEdit
-//         ? 'Invoice updated successfully'
-//         : 'Invoice saved successfully';
-
-//       this.snackBar.open(message, 'Close', { duration: 3000 });
-
-//       this.dialogRef.close(true);
-//     },
-
-//     error: (err) => {
-//       console.error(err);
-//       this.snackBar.open(
-//         isEdit ? 'Failed to update invoice' : 'Failed to save invoice',
-//         'Close',
-//         { duration: 3000 }
-//       );
-//     }
-//   });
-// }
-
-
-
 
 
 get isEditMode(): boolean {
@@ -4239,43 +4750,6 @@ addUnitShorcut(data?: any) {
   }
 
 
-// openPdfModel() {
-// const isLargeView = true; // your condition
-//   const purchaseInvoiceId, =
-//     this.addEditForm.get(
-//       'purchaseInvoiceId,'
-//     )?.value;
-
-//   if (!purchaseInvoiceId,) {
-//     this.snackBar.open(
-//       'Please save invoice first',
-//       'Close',
-//       { duration: 3000 }
-//     );
-//     return;
-//   }
-
-//   const dialogRef =
-//     this.dialog.open(SalePdf, {
-//       width: '70vw',
-//       maxWidth: '1000px',
-//        maxHeight: isLargeView ? '95vh' : '90vh',
-//   height: isLargeView ? 'auto' : '800px',
-//       data: {
-//         purchaseInvoiceId,: purchaseInvoiceId,,
-//          autoPrint: true // ✅ send flag
-//       }
-//     });
-
-//   dialogRef
-//     .afterClosed()
-//     .subscribe(() => {
-//       console.log(
-//         'PDF Closed'
-//       );
-//     });
-// }
-
 
 openPdfModel() {
   const purchaseInvoiceId =
@@ -4361,6 +4835,14 @@ onInvoiceNoKeyDown(event: KeyboardEvent): void {
 
   }, 100);
 }
+
+
+onAddNewOverlayClick(): void {
+  this.showAddNewOption = false;
+  this.openPdfModel();
+}
+
+@HostListener('document:keydown', ['$event'])
 onLeftArrowBack(
   event: KeyboardEvent,
   sourceElement?: HTMLElement
@@ -4516,9 +4998,6 @@ onLeftArrowBack(
 
     return;
   }
-
-
-  
 
   // =====================================================
   // YOUR MAT-SELECT / TABLE LOGIC CAN CONTINUE BELOW
@@ -4690,9 +5169,11 @@ private closeTaxDropdown(
 // =========================================================
 
 
-private goBackFromTax(
-  rowIndex: number
-): void {
+private goBackFromTax(rowIndex: number): void {
+
+  console.log(
+    '=========================================='
+  );
 
   console.log(
     'ARROW LEFT TAX ROW:',
@@ -4700,15 +5181,89 @@ private goBackFromTax(
   );
 
   // =======================================================
-  // STOP CURRENT TAX SEARCH
+  // VALIDATE ROW INDEX
   // =======================================================
 
-  const active =
-    document.activeElement as HTMLElement | null;
+  if (
+    rowIndex === null ||
+    rowIndex === undefined ||
+    isNaN(rowIndex) ||
+    rowIndex < 0
+  ) {
+    console.warn(
+      'ARROW LEFT: INVALID TAX ROW:',
+      rowIndex
+    );
+    return;
+  }
+
+  // =======================================================
+  // GET TAX SELECTS
+  // =======================================================
+
+  const taxSelects =
+    this.taxSelects?.toArray() || [];
 
   console.log(
-    'ARROW LEFT ACTIVE:',
-    active
+    'ARROW LEFT TAX SELECT COUNT:',
+    taxSelects.length
+  );
+
+  // =======================================================
+  // GET CURRENT TAX SELECT
+  // =======================================================
+
+  const currentTaxSelect =
+    taxSelects[rowIndex];
+
+  if (!currentTaxSelect) {
+
+    console.warn(
+      'ARROW LEFT: TAX SELECT NOT FOUND FOR ROW:',
+      rowIndex
+    );
+
+    return;
+  }
+
+  const taxElement =
+    currentTaxSelect._elementRef
+      .nativeElement as HTMLElement;
+
+  console.log(
+    'ARROW LEFT CURRENT TAX ELEMENT:',
+    taxElement
+  );
+
+  console.log(
+    'ARROW LEFT TAX DATA ROW:',
+    taxElement.getAttribute('data-row')
+  );
+
+  console.log(
+    'ARROW LEFT TAX ID:',
+    taxElement.id
+  );
+
+  // =======================================================
+  // GET ACTUAL CURRENT ROW
+  // =======================================================
+
+  const row =
+    taxElement.closest('tr') as HTMLElement | null;
+
+  if (!row) {
+
+    console.warn(
+      'ARROW LEFT: CURRENT TAX ROW NOT FOUND'
+    );
+
+    return;
+  }
+
+  console.log(
+    'ARROW LEFT ACTUAL ROW:',
+    row
   );
 
   // =======================================================
@@ -4718,25 +5273,9 @@ private goBackFromTax(
   this.closeArrowLeftMatSelect();
 
   // =======================================================
-  // GET ALL SALE ROWS
-  // =======================================================
-
-const rows = Array.from(
-  document.querySelectorAll(
-    'table tbody[formArrayName="purchaseInvoiceDetails"] tr'
-  )
-) as HTMLElement[];
-
-const row = rows[rowIndex];
-
-if (!row) {
-  return;
-}
-
-  // =======================================================
   // POSSIBLE PREVIOUS CONTROLS
   //
-  // CHECK IN THIS ORDER
+  // PRIORITY:
   //
   // discAmt
   // discPer
@@ -4755,86 +5294,29 @@ if (!row) {
     HTMLInputElement | null = null;
 
   // =======================================================
-  // GET ALL INPUTS GLOBALLY
-  // =======================================================
-
-  const allInputs =
-    Array.from(
-      document.querySelectorAll(
-        'input'
-      )
-    ) as HTMLInputElement[];
-
-  console.log(
-    'ARROW LEFT ALL INPUTS:',
-    allInputs
-  );
-
-  // =======================================================
-  // FIND CONTROL USING ROW
+  // SEARCH ONLY INSIDE CURRENT ROW
   // =======================================================
 
   for (
     const controlName of controlNames
   ) {
 
-    const matchingInputs =
-      allInputs.filter(
-        input => {
-
-          return (
-            input.getAttribute(
-              'formcontrolname'
-            ) === controlName
-          );
-        }
-      );
+    const input =
+      row.querySelector(
+        `input[formcontrolname="${controlName}"]`
+      ) as HTMLInputElement | null;
 
     console.log(
-      `ARROW LEFT ${controlName} ALL:`,
-      matchingInputs
-    );
-
-    // =====================================================
-    // MATCH CURRENT ROW
-    // =====================================================
-
-    let input =
-      matchingInputs.find(
-        item =>
-          item.closest('tr') === row
-      ) || null;
-
-    // =====================================================
-    // IF ROW MATCH FAILS
-    // MATCH USING ROW INDEX
-    // =====================================================
-
-    if (!input) {
-
-      input =
-        matchingInputs[rowIndex] ||
-        null;
-    }
-
-    console.log(
-      `ARROW LEFT ${controlName} CURRENT:`,
+      `ARROW LEFT ${controlName} IN ROW ${rowIndex}:`,
       input
     );
 
-    // =====================================================
-    // CHECK VISIBLE
-    // =====================================================
-
     if (
       input &&
-      this.isArrowLeftVisibleInput(
-        input
-      )
+      this.isArrowLeftVisibleInput(input)
     ) {
 
-      previousInput =
-        input;
+      previousInput = input;
 
       console.log(
         `ARROW LEFT -> ${controlName}`,
@@ -4846,40 +5328,35 @@ if (!row) {
   }
 
   // =======================================================
-  // IF NONE FOUND
-  //
-  // FIND ALL VISIBLE COMPACT INPUTS
-  // IN CURRENT ROW
+  // FALLBACK
+  // SEARCH VISIBLE COMPACT INPUTS
+  // ONLY INSIDE CURRENT ROW
   // =======================================================
 
   if (!previousInput) {
 
     console.log(
-      'ARROW LEFT: DISCOUNT/RATE CONTROLS NOT AVAILABLE'
+      'ARROW LEFT: DISCOUNT/RATE CONTROLS NOT FOUND'
     );
 
-    // =====================================================
-    // ALL COMPACT INPUTS
-    // =====================================================
-
-    const compactInputs =
+    const currentRowInputs =
       Array.from(
-        document.querySelectorAll(
+        row.querySelectorAll(
           'input.compact-input'
         )
       ) as HTMLInputElement[];
 
     console.log(
-      'ARROW LEFT COMPACT INPUTS:',
-      compactInputs
+      'ARROW LEFT CURRENT ROW COMPACT INPUTS:',
+      currentRowInputs
     );
 
     // =====================================================
-    // CURRENT ROW INPUTS
+    // FILTER VALID INPUTS
     // =====================================================
 
-    const currentRowInputs =
-      compactInputs.filter(
+    const visibleRowInputs =
+      currentRowInputs.filter(
         input => {
 
           // -----------------------------------------------
@@ -4895,7 +5372,7 @@ if (!row) {
           }
 
           // -----------------------------------------------
-          // OVERLAY INPUT
+          // SELECT OVERLAY
           // -----------------------------------------------
 
           if (
@@ -4920,27 +5397,8 @@ if (!row) {
           }
 
           // -----------------------------------------------
-          // ROW
+          // VISIBILITY
           // -----------------------------------------------
-
-          return (
-            input.closest('tr') === row
-          );
-        }
-      );
-
-    console.log(
-      'ARROW LEFT CURRENT ROW INPUTS:',
-      currentRowInputs
-    );
-
-    // =====================================================
-    // FILTER ACTUALLY VISIBLE
-    // =====================================================
-
-    const visibleRowInputs =
-      currentRowInputs.filter(
-        input => {
 
           const rect =
             input.getBoundingClientRect();
@@ -4953,12 +5411,12 @@ if (!row) {
       );
 
     console.log(
-      'ARROW LEFT VISIBLE ROW INPUTS:',
+      'ARROW LEFT VISIBLE CURRENT ROW INPUTS:',
       visibleRowInputs
     );
 
     // =====================================================
-    // LAST VISIBLE INPUT
+    // LAST INPUT IN CURRENT ROW
     // =====================================================
 
     if (
@@ -4983,15 +5441,16 @@ if (!row) {
 
   if (!previousInput) {
 
-    console.log(
-      'ARROW LEFT: NOTHING TO GO BACK TO'
+    console.warn(
+      'ARROW LEFT: NOTHING FOUND IN ROW:',
+      rowIndex
     );
 
     return;
   }
 
   // =======================================================
-  // CLOSE DROPDOWN AGAIN
+  // CLOSE DROPDOWN
   // =======================================================
 
   this.closeArrowLeftMatSelect();
@@ -5006,6 +5465,17 @@ if (!row) {
 
     this.moveArrowLeftCursorToEnd(
       previousInput!
+    );
+
+    console.log(
+      'ARROW LEFT FINAL ROW:',
+      rowIndex
+    );
+
+    console.log(
+      'ARROW LEFT FINAL CONTROL:',
+      previousInput!
+        .getAttribute('formcontrolname')
     );
 
     console.log(
@@ -5161,6 +5631,132 @@ private moveArrowLeftCursorToEnd(
   }
 }
 
+onBillNoArrowLeft(event: Event): void {
+
+  const keyboardEvent =
+    event as KeyboardEvent;
+
+  if (keyboardEvent.key !== 'ArrowLeft') {
+    return;
+  }
+
+  keyboardEvent.preventDefault();
+  keyboardEvent.stopPropagation();
+
+  // =====================================================
+  // BILL DETAILS VISIBLE
+  // BILL NO -> TAX
+  // =====================================================
+
+  if (this.screenConfig?.billDetailsPurchase) {
+
+    console.log(
+      'BILL NO ARROW LEFT -> TAX'
+    );
+
+    this.focusTaxSelect();
+
+    return;
+  }
+
+  // =====================================================
+  // BILL DETAILS HIDDEN
+  // BILL NO -> VALUE
+  // =====================================================
+
+  console.log(
+    'BILL NO ARROW LEFT -> VALUE'
+  );
+
+  const valueInput =
+    this.valueInput?.nativeElement;
+
+  if (!valueInput) {
+
+    console.warn(
+      'VALUE INPUT NOT FOUND'
+    );
+
+    return;
+  }
+
+  valueInput.focus();
+
+  // Move cursor to end
+  try {
+
+    const length =
+      valueInput.value?.length || 0;
+
+    valueInput.setSelectionRange(
+      length,
+      length
+    );
+
+  } catch {}
+
+}
+focusAfterAddButton(): void {
+
+  console.log(
+    'SHIFT -> billDetailsPurchase:',
+    this.screenConfig?.billDetailsPurchase
+  );
+
+  setTimeout(() => {
+
+    if (this.screenConfig?.billDetailsPurchase === true) {
+
+      // TRUE → BILL NO
+      this.billNoInput?.nativeElement.focus();
+
+      console.log(
+        'SHIFT -> BILL NO:',
+        document.activeElement
+      );
+
+    } else {
+
+      // FALSE → VALUE
+      this.valueInput?.nativeElement.focus();
+
+      console.log(
+        'SHIFT -> VALUE:',
+        document.activeElement
+      );
+
+    }
+
+  }, 50);
+}
+focusTaxFromAddButton(index: number): void {
+
+  const taxSelect =
+    this.taxSelects?.toArray()[index];
+
+  if (!taxSelect) {
+    return;
+  }
+
+  setTimeout(() => {
+    taxSelect.focus();
+  }, 50);
+}
+addRowFromButton(index: number): void {
+
+  this.handleAddRow(index);
+
+  setTimeout(() => {
+
+    const nextItem =
+      document.getElementById(
+        'itemSelect' + (index + 1)
+      );
+
+    nextItem?.focus();
+
+  }, 100);
+}
 }
 
 

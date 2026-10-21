@@ -101,6 +101,18 @@ openPageInNewTab(route: string): void {
   const url = window.location.origin + '/#/' + route;
   window.open(url, '_blank');
 }
+openPurchaseInNewTab(route: string): void {
+  const url = window.location.origin + '/#/' + route;
+  window.open(url, '_blank');
+}
+openDabitInNewTab(route: string): void {
+  const url = window.location.origin + '/#/' + route;
+  window.open(url, '_blank');
+}
+openCreditInNewTab(route: string): void {
+  const url = window.location.origin + '/#/' + route;
+  window.open(url, '_blank');
+}
   logout() {
    
     const userData = {
