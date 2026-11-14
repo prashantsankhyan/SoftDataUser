@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { DeleteTaxTable } from './delete-tax-table/delete-tax-table';
 import { AddEditTaxTable } from './add-edit-tax-table/add-edit-tax-table';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-tax-table-master',
@@ -29,11 +30,13 @@ selectedRowIndex = -1;
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Taxtable  Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

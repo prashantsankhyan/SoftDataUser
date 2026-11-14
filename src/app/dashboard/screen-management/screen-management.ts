@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { AddEditScreenManagemenet } from './add-edit-screen-managemenet/add-edit-screen-managemenet';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-screen-management',
@@ -25,9 +26,11 @@ export class ScreenManagement {
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private snackBar: MatSnackBar,
+     private titleService: Title
   ) {}
 
   ngOnInit(): void {
+     this.titleService.setTitle('Configration Master | SoftData');
     this.companyId = JSON.parse(localStorage.getItem('loggedUser') || '{}').companyId;
     this.createForm();
     this.getAllData();

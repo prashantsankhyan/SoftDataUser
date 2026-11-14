@@ -19,6 +19,7 @@ import { AddEditTaxTable } from '../../tax-table-master/add-edit-tax-table/add-e
 import { AddEditTransportMaster } from '../../transport-master/add-edit-transport-master/add-edit-transport-master';
 import { AddEditUnitMaster } from '../../unit-master/add-edit-unit-master/add-edit-unit-master';
 import { SalePdf } from '../../sale-master/sale-pdf/sale-pdf';
+import { DeleteCreditNoteItem } from '../delete-credit-note-item/delete-credit-note-item';
 
 @Component({
   selector: 'app-add-edit-credit-note',
@@ -181,7 +182,8 @@ autocomplete!: MatAutocompleteTrigger;
 matSelects!: QueryList<MatSelect>;
 @ViewChildren('itemSelect') itemSelects!: QueryList<ElementRef>;
  @ViewChild('accountSelect') accountSelect!: MatSelect;
- 
+ @ViewChild('invoiceNoInput')
+invoiceNoInput!: ElementRef<HTMLInputElement>;
   @ViewChild('accountShipTo') accountShipTo!: ElementRef;
   @ViewChild('invoiceHeading') invoiceHeading!: ElementRef;
 @ViewChildren('slectItem') slectItem!: QueryList<ElementRef>;
@@ -263,6 +265,8 @@ showAddNewOption = false;
 private itemArrowLeftBack = false;
 private itemEnterNavigation = false;
 whatsappNumber: string = '';
+originalInvoiceHeadingId: number | null = null;
+originalInvoiceNo: string = '';
   constructor(@Inject(MAT_DIALOG_DATA) public data:any,private fb: FormBuilder,
   private titleCase: TitleCasePipe ,private http:AllApiService,
   private cRouter:ActivatedRoute,
@@ -301,11 +305,22 @@ this.getInvoiceHeading();
    
    private setupValueChanges(): void {
 
-  this.addEditForm.get('invoiceHeadingInt')?.valueChanges
+ this.addEditForm.get('invoiceHeadingInt')?.valueChanges
     .subscribe(val => {
-      if (val && !this.isEditMode) {
-        this.getNextInvoiceNumber(val);
-      }
+      // if (val && !this.isEditMode) {
+      //   this.getNextInvoiceNumber(val);
+        
+      // }
+      console.log('Edit Mode:', this.isEditMode);
+
+    if (this.isEditMode) {
+      return;
+    }
+
+    if (val) {
+      this.getNextInvoiceNumber(Number(val));
+    } 
+    
     });
 
   this.addEditForm.get('value')?.valueChanges.subscribe(v => {
@@ -396,10 +411,13 @@ onOpened(type: string, opened: boolean,index?: number) {
   case 'tax':
     this.creditNoteForPurchaseDetails.controls.forEach((_, index) => {
 
-  this.filteredTaxes[index] = this.listOfTaxTableData.filter(
-    tax => tax.gstVatClassName === 'Sale/In'
-  );
+  // this.filteredTaxes[index] = this.listOfTaxTableData.filter(
+  //   tax => tax.gstVatClassName === 'Purchase/Ex'
+  // );
 
+    this.filteredTaxes[index] = this.listOfTaxTableData.filter(
+  tax => ['Purchase/Ex', 'Sale/In'].includes(tax.gstVatClassName)
+);
   this.taxSearchCtrls[index]?.setValue('', {
     emitEvent: false
   });
@@ -1116,7 +1134,7 @@ loadInitialData(): void {
   this.showSpiner = true;
 
   Promise.all([
-    this.getSaleHeading(),
+    this.getPurchaseHeading(),
     this.getAllAccountData(),
     this.getAllShareTo(),
     this.getAllItemData(),
@@ -1191,74 +1209,116 @@ togglePopup() {
   });
 }
 
-onHeadingSelect(event: any) {
-  const headingId = event.target.value; // the selected ID
-   this.http.getAllDataId(ApiUrl.getSaleHeading,headingId)
-    .subscribe({
-      next: (res: any) => {
-        console.log('API RESPONSE:', res);
+onHeadingSelect(event: any): void {
 
-        // Make sure the API call was successful and data exists
-        if (res?.success && res.data) {
-          const data = res.data; // extract actual group object
+  const headingId = Number(event.value);
 
-            this.headingPermission = data.permission; // store permission
-        console.log('Permission:', this.headingPermission);
-        }
+  console.log('Selected Heading ID:', headingId);
+  console.log('Original Heading ID:', this.originalInvoiceHeadingId);
+  console.log('Original Invoice No:', this.originalInvoiceNo);
+  console.log('Edit Mode:', this.isEditMode);
 
-        this.showSpiner = false;
-        this.cdr.detectChanges();
-      },
-      error: (err:any) => {
-        console.error(err);
-        this.showSpiner = false;
-        this.cdr.detectChanges();
-      }
-    });
- 
   if (!headingId) return;
 
-  // Call your existing logic to get next invoice number
-  this.getNextInvoiceNumber(Number(headingId));
+  this.http.getAllDataId(
+    ApiUrl.getCreditNoteById,
+    headingId
+  ).subscribe({
+    next: (res: any) => {
+
+      if (res?.success && res.data) {
+        this.headingPermission = res.data.permission;
+        if (this.headingPermission == '2') {
+  setTimeout(() => {
+    this.invoiceNoInput?.nativeElement.focus();
+  }, 100);
+}
+      }
+
+      this.showSpiner = false;
+      this.cdr.detectChanges();
+    },
+    error: (err: any) => {
+      console.error('Heading API Error:', err);
+      this.showSpiner = false;
+      this.cdr.detectChanges();
+    }
+  });
+
+  // Edit Mode + Same Heading ID
+  if (
+    this.isEditMode &&
+    headingId === Number(this.originalInvoiceHeadingId)
+  ) {
+
+    this.addEditForm.patchValue({
+      invoiceNo: this.originalInvoiceNo
+    }, { emitEvent: false });
+
+    console.log('Original Invoice No Restored:', this.originalInvoiceNo);
+
+    return;
+  }
+
+  // Add Mode OR Edit Mode with changed Heading
+  this.getNextInvoiceNumber(headingId);
 }
 
 
 
-getSaleHeading() {
-   return this.http.getAllDataId(ApiUrl.listSaleHeading, this.companyId)
+getPurchaseHeading() {
+   return this.http.getAllDataId(ApiUrl.getCreditNoteHeadigByCompanyId, this.companyId)
     .toPromise()
     .then((res: any) => {
       this.listOfSaleHeadingData = res?.data || [];
     });
 }
-
 getNextInvoiceNumber(headingId: number) {
+ 
+
+
   if (!headingId) return;
 
   const heading = this.listOfSaleHeadingData.find(
-    x => Number(x.id) === Number(headingId)
+    (x: any) => Number(x.id) === Number(headingId)
   );
+
   if (!heading) return;
 
-  const startFrom = Number(heading.numberStartFrom);
-  const prefix = heading?.prefix?.trim() || '';
-  const suffix = heading?.suffix?.trim() || '';   // ✅ add this
+  const startFrom = Number(heading.numberStartFrom) || 1;
+  const prefix = heading.prefix?.trim() || '';
+  const suffix = heading.suffix?.trim() || '';
 
-  this.http
-    .getNextInvoiceNo(this.companyId, headingId, startFrom, prefix, suffix)
-    .subscribe({
-      next: (res:any) => {
-        const nextNo = res.nextInvoiceNo?.toString();
-        if (nextNo) {
-          this.addEditForm.patchValue(
-            { invoiceNo: nextNo },
-            { emitEvent: false }
-          );
-        }
-      },
-      error: (err:any) => console.error('Error fetching next invoice:', err)
-    });
+  this.http.getNextInvoiceCreditNoHeading(
+    this.companyId,
+    headingId,
+    startFrom,
+    prefix,
+    suffix
+  ).subscribe({
+
+    next: (res: any) => {
+
+      console.log('API Response000:', res);
+
+      const nextNo = res?.nextCreditNoteNo;
+      
+      if (nextNo) {
+        this.addEditForm.patchValue(
+          { invoiceNo: nextNo.toString() },
+          { emitEvent: false }
+        );
+      }
+
+    },
+
+    error: (err: any) => {
+      console.error('Error fetching next invoice:', err);
+    }
+
+  });
 }
+
 
 
 
@@ -1565,7 +1625,7 @@ getTabIndexBasedOnValue1(): number {
     .subscribe((res: any) => {
       if (res?.success && res?.data?.length) {
         this.screenConfig = res.data[0]; // 👈 important
-        this.applySaleScreenConfig();
+        this.applyPurchaseScreenConfig();
       }
 
       this.cdr.detectChanges();
@@ -1593,58 +1653,43 @@ getTabIndexBasedOnValue1(): number {
 //   });
 // }
 
-applySaleScreenConfig(): void {
+applyPurchaseScreenConfig() {
+const cfg = this.screenConfig;
 
-  const cfg = this.screenConfig;
-
-  // ==========================================
-  // SALE INVOICE DETAIL ROW SETTINGS
-  // ==========================================
-
-  this.creditNoteForPurchaseDetails.controls.forEach((row:any) => {
-
-    this.toggle(row, 'barcode', cfg?.barcodeSale);
-
-    this.toggle(row, 'hsn', cfg?.hsnSale);
-
-    this.toggle(row, 'mRate', cfg?.mRateSale);
-
-    this.toggle(row, 'discPer', cfg?.discPercentSale);
-
-    this.toggle(row, 'discAmt', cfg?.discountSale);
-
-    // this.toggle(row, 'remarks', cfg?.remarksSale);
-
-    this.toggle(
-      row,
-      'showMoreDetailsSale',
-      cfg?.showMoreDetailsSale
-    );
-
-    this.toggle(row, 'art', cfg?.artSale);
-
-    this.toggle(row, 'size', cfg?.sizeSale);
-
-    this.toggle(row, 'color', cfg?.colorSale);
-
-    this.toggle(row, 'pack1', cfg?.pack1Sale);
-
-    this.toggle(row, 'pack2', cfg?.pack2Sale);
-
-  });
+this.creditNoteForPurchaseDetails.controls.forEach(row => {
 
 
-  // ==========================================
-  // BILL DETAILS
-  // These controls belong to addEditForm
-  // ==========================================
+this.toggle(row, 'barcode', cfg?.barcodePurchase);
+
+this.toggle(row, 'hsn', cfg?.hsnPurchase);
+
+this.toggle(row, 'mRate', cfg?.mRatePurchase);
+
+this.toggle(row, 'discPer', cfg?.discPercentPurchase);
+
+this.toggle(row, 'discAmt', cfg?.discountPurchase);
+
+// this.toggle(row, 'remarks', cfg?.remarksPurchase);
+
+this.toggle(row, 'artNo', cfg?.artPurchase);
+
+this.toggle(row, 'size', cfg?.sizePurchase);
+
+this.toggle(row, 'color', cfg?.colorPurchase);
+
+this.toggle(row, 'pack1', cfg?.pack1Purchase);
+
+this.toggle(row, 'pack2', cfg?.pack2Purchase);
+
+
+});
 
   const billControls = [
     'billNo',
     'billDate',
     'billAmount',
-    'billTaxAmount',
-    'billFreight',
+    'taxAmount',
+    'freightAmount',
     'advance'
   ];
 
@@ -1656,7 +1701,7 @@ applySaleScreenConfig(): void {
       return;
     }
 
-    if (cfg?.billDetailsSale === false) {
+    if (cfg?.billDetailsPurchase === false) {
 
       // FALSE → DISABLE
       control.disable({ emitEvent: false });
@@ -2294,278 +2339,511 @@ getAllTaxTableData() {
 }
 
 
+
 isLoading = false;
+
 updateData(): void {
-
-
+  
 
   this.http
-    .getAllDataIdSale(ApiUrl.dabitNoteById, this.categoryId)
-    .subscribe((d: any) => {
-
-      console.log('API DATA:', d);
-
-      if (!d) {
-        console.warn('No data received');
-        return;
-      }
-
-      // Only parse if string response
-      if (typeof d === 'string') {
+    .getAllDataIdSale(ApiUrl.getCraditNoteById, this.categoryId)
+    .subscribe({
+      next: (response: any) => {
         try {
-          d = JSON.parse(d);
-        } catch (err) {
-          console.error('JSON parse failed:', err);
-          return;
+          console.log('API Credit Note Response:', response);
+
+          if (!response) {
+            console.warn('No data received');
+            return;
+          }
+
+          // Parse response if API returns a JSON string
+          let result = response;
+
+          if (typeof result === 'string') {
+            result = JSON.parse(result);
+          }
+
+          // IMPORTANT:
+          // API response is { success, message, data }
+          const d = result?.data ?? result;
+
+          if (result?.success === false) {
+            console.error(
+              'Credit note API failed:',
+              result.message
+            );
+            return;
+          }
+
+          if (!d || typeof d !== 'object') {
+            console.warn('Invalid credit note data:', result);
+            return;
+          }
+
+          // Parse details if they arrive as a JSON string
+          let detailRows = d.creditNoteForPurchaseDetails;
+
+          if (typeof detailRows === 'string') {
+            try {
+              detailRows = JSON.parse(detailRows);
+            } catch (error) {
+              console.error('Details JSON parse failed:', error);
+              detailRows = [];
+            }
+          }
+
+          if (!Array.isArray(detailRows)) {
+            detailRows = [];
+          }
+
+          console.log('ACTUAL CREDIT NOTE DATA:', d);
+          console.log('CREDIT NOTE DETAILS:', detailRows);
+          this.originalInvoiceHeadingId = Number(d.InvoiceHeadingInt);
+
+   this.originalInvoiceNo = d.InvoiceNo?.toString() || '';
+
+console.log('Original Heading ID:', this.originalInvoiceHeadingId);
+console.log('Original Invoice No:', this.originalInvoiceNo);
+
+          // =========================
+          // PATCH HEADER FORM
+          // =========================
+          this.addEditForm.patchValue(
+            {
+              creditNoteForPurchaseId:
+                d.CreditNoteForPurchaseId ??
+                d.creditNoteForPurchaseId ?? 0,
+
+              saleInvoiceId:
+                d.SaleInvoiceId ??
+                d.saleInvoiceId ?? 0,
+
+              invoiceHeading:
+                d.InvoiceHeading ?? '',
+
+              invoiceHeadingInt:
+                d.InvoiceHeadingInt ?? '',
+
+              companyId:
+                d.CompanyId ?? this.companyId,
+
+              invoiceNo:
+                d.InvoiceNo ?? '',
+
+              shipTo:
+                d.ShipTo ?? 0,
+
+              accountId:
+                d.AccountId ?? null,
+
+              invoiceDate: d.InvoiceDate
+                ? this.safeDate(d.InvoiceDate)
+                : '',
+
+              claimDate: d.ClaimDate
+                ? this.safeDate(d.ClaimDate)
+                : new Date(),
+
+              dueDate: d.DueDate
+                ? this.safeDate(d.DueDate)
+                : '',
+
+              shipDate: d.ShipDate
+                ? this.safeDate(d.ShipDate)
+                : '',
+
+              dated: d.Dated
+                ? this.safeDate(d.Dated)
+                : '',
+
+              transport:
+                d.Transport ?? 0,
+
+              transportNameManual:
+                d.TransportNameManual ?? '',
+
+              shippingBillNo:
+                d.ShippingBillNo ?? '',
+
+              grNo:
+                d.GRNo ?? '',
+
+              orderNo:
+                d.OrderNo ?? '',
+
+              vehicle:
+                d.Vehicle ?? '',
+
+              formNo:
+                d.FormNo ?? '',
+
+              weight:
+                d.Weight ?? '',
+
+              creditDays:
+                d.CreditDays ?? '',
+
+              packingNo:
+                d.PackingNo ?? '',
+
+              docuThru:
+                d.DocuThru ?? '',
+
+              station:
+                d.Station ?? '',
+
+              rgpNo:
+                d.RGPNo ?? '',
+
+              billNo:
+                d.BillNo ?? '',
+
+              billDate:
+                d.BillDate ?? '',
+
+              billAmount:
+                d.BillAmount ?? 0,
+
+              billTaxAmount:
+                d.BillTaxAmount ?? 0,
+
+              billFreight:
+                d.BillFreight ?? '',
+
+              advance:
+                d.Advance ?? 0,
+
+              freight:
+                d.Freight ?? '',
+
+              packages:
+                d.Packages ?? '',
+
+              pvtMark:
+                d.PvtMark ?? '',
+
+              ecomGSTIN:
+                d.EcomGSTIN ?? '',
+
+              ewayNo:
+                d.EwayNo ?? '',
+
+              shBNo:
+                d.ShBNo ?? '',
+
+              shipPartNo:
+                d.ShipPartNo ?? '',
+
+              portLoading:
+                d.PortLoading ?? '',
+
+              portDischarge:
+                d.PortDischarge ?? '',
+
+              finalDestination:
+                d.FinalDestination ?? '',
+
+              subTotal:
+                d.SubTotal ?? 0,
+
+              roundAndTotal:
+                d.RoundAndTotal ?? 0,
+
+              taxableSale:
+                d.TaxableSale ?? 0,
+
+              centralGst:
+                d.CentralGst ?? 0,
+
+              localGst:
+                d.LocalGst ?? 0,
+
+              tcs:
+                d.Tcs ?? 0,
+
+              swachBharat:
+                d.SwachBharat ?? 0,
+
+              otherCharge:
+                d.OtherCharge ?? 0,
+
+              value:
+                d.Value ?? 0,
+
+              otherCharge1:
+                d.OtherCharge1 ?? 0,
+
+              value1:
+                d.Value1 ?? 0,
+
+              extraAmount:
+                d.ExtraAmount ?? 0,
+
+              entrBy:
+                d.EntrBy ?? ''
+            },
+            { emitEvent: false }
+          );
+
+          console.log(
+            'HEADER FORM AFTER PATCH:',
+            this.addEditForm.getRawValue()
+          );
+
+          // =========================
+          // TRANSPORT MANUAL
+          // =========================
+          this.showTransportManual =
+            !d.Transport || Number(d.Transport) === 0;
+
+          if (this.showTransportManual) {
+            setTimeout(() => {
+              this.transportManualInput?.nativeElement.focus();
+            }, 0);
+          }
+
+          // =========================
+          // RESET DETAIL ARRAYS
+          // =========================
+          this.creditNoteForPurchaseDetails.clear();
+
+          this.itemSearchCtrls = {};
+          this.filteredItems = {};
+
+          this.taxSearchCtrls = {};
+          this.filteredTaxes = {};
+
+          // =========================
+          // PATCH DETAIL ROWS
+          // =========================
+          detailRows.forEach((row: any, index: number) => {
+            const fg =
+              this.createCreditNotePurchaseInvoiceDetail();
+
+            fg.patchValue(
+              {
+                creditNoteForPurchaseDetailId:
+                  row.CreditNoteForPurchaseDetailId ??
+                  row.creditNoteForPurchaseDetailId ?? 0,
+
+                creditNoteForPurchaseId:
+                  row.CreditNoteForPurchaseId ??
+                  row.creditNoteForPurchaseId ??
+                  d.CreditNoteForPurchaseId ?? 0,
+
+                saleInvoiceDetailId:
+                  row.SaleInvoiceDetailId ??
+                  row.saleInvoiceDetailId ?? 0,
+
+                saleInvoiceId:
+                  row.SaleInvoiceId ??
+                  row.saleInvoiceId ?? 0,
+
+                barcode:
+                  row.Barcode ?? row.barcode ?? '',
+
+                itemId:
+                  row.ItemId ?? row.itemId ?? null,
+
+                remarks:
+                  row.Remarks ?? row.remarks ?? '',
+
+                hsn:
+                  row.HSN ?? row.hsn ?? '',
+
+                artNo:
+                  row.ArtNo ?? row.artNo ?? '',
+
+                size:
+                  row.Size ?? row.size ?? '',
+
+                color:
+                  row.Color ?? row.color ?? '',
+
+                pack1:
+                  row.Pack1 ?? row.pack1 ?? '',
+
+                pack2:
+                  row.Pack2 ?? row.pack2 ?? '',
+
+                unit:
+                  row.Unit ?? row.unit ?? 0,
+
+                qty:
+                  row.Qty ?? row.qty ?? 0,
+
+                rate:
+                  row.Rate ?? row.rate ?? 0,
+
+                mRate:
+                  row.MRate ?? row.mRate ?? 0,
+
+                discPer:
+                  row.DiscPer ?? row.discPer ?? 0,
+
+                discAmt:
+                  row.DiscAmt ?? row.discAmt ?? 0,
+
+                taxableValueId:
+                  row.TaxableValueId ??
+                  row.taxableValueId ?? null,
+
+                accountId:
+                  row.DetailAccountId ??
+                  row.detailAccountId ??
+                  row.AccountId ??
+                  row.accountId ?? 0,
+
+                taxPercent:
+                  row.TaxPercent ?? row.taxPercent ?? 0,
+
+                rowTotal:
+                  row.RowTotal ?? row.rowTotal ?? 0,
+
+                taxTableRowSubTotal:
+                  row.taxTableRowSubTotal ??
+                  row.TaxTableRowSubTotal ?? 0,
+
+                includedRate:
+                  row.IncludedRate ??
+                  row.includedRate ?? 0
+              },
+              { emitEvent: false }
+            );
+
+            this.creditNoteForPurchaseDetails.push(fg);
+
+            // =========================
+            // ITEM SEARCH INITIALIZATION
+            // =========================
+            this.itemSearchCtrls[index] =
+              new FormControl('');
+
+            const itemList = this.listOfAllItem ?? [];
+
+            this.filteredItems[index] = [...itemList];
+
+            this.itemSearchCtrls[index].valueChanges.subscribe(
+              (value: string | null) => {
+                const search = (value ?? '')
+                  .toLowerCase()
+                  .trim();
+
+                this.filteredItems[index] = itemList
+                  .filter((item: any) =>
+                    (item.itemName ?? '')
+                      .toLowerCase()
+                      .includes(search)
+                  )
+                  .sort((a: any, b: any) => {
+                    const aName = (
+                      a.itemName ?? ''
+                    ).toLowerCase();
+
+                    const bName = (
+                      b.itemName ?? ''
+                    ).toLowerCase();
+
+                    const aStarts =
+                      search !== '' &&
+                      aName.startsWith(search);
+
+                    const bStarts =
+                      search !== '' &&
+                      bName.startsWith(search);
+
+                    if (aStarts && !bStarts) return -1;
+                    if (!aStarts && bStarts) return 1;
+
+                    return aName.localeCompare(bName);
+                  });
+              }
+            );
+
+            // =========================
+            // TAX SEARCH INITIALIZATION
+            // =========================
+            this.taxSearchCtrls[index] =
+              new FormControl('');
+
+            const taxList = this.listOfTaxTableData ?? [];
+
+            this.filteredTaxes[index] = [...taxList];
+
+            this.taxSearchCtrls[index].valueChanges.subscribe(
+              (value: string | null) => {
+                const search = (value ?? '')
+                  .toLowerCase()
+                  .trim();
+
+                this.filteredTaxes[index] = taxList
+                  .filter((tax: any) =>
+                    (tax.salePurcAccountName ?? '')
+                      .toLowerCase()
+                      .includes(search)
+                  )
+                  .sort((a: any, b: any) => {
+                    const aName = (
+                      a.salePurcAccountName ?? ''
+                    ).toLowerCase();
+
+                    const bName = (
+                      b.salePurcAccountName ?? ''
+                    ).toLowerCase();
+
+                    const aStarts =
+                      search !== '' &&
+                      aName.startsWith(search);
+
+                    const bStarts =
+                      search !== '' &&
+                      bName.startsWith(search);
+
+                    if (aStarts && !bStarts) return -1;
+                    if (!aStarts && bStarts) return 1;
+
+                    return aName.localeCompare(bName);
+                  });
+              }
+            );
+
+            // Register existing row calculations
+            this.listenRowCalculation(fg);
+            this.recalculateTax(fg);
+          });
+
+          // =========================
+          // FINAL TOTAL RECALCULATION
+          // =========================
+          this.recalculateInvoiceTaxRates();
+          this.recalculateSubTotal();
+
+          console.log(
+            'FINAL FORM VALUE:',
+            this.addEditForm.getRawValue()
+          );
+
+          console.log(
+            'FINAL DETAIL ROWS:',
+            this.creditNoteForPurchaseDetails.getRawValue()
+          );
+        } catch (error) {
+          console.error('Credit note update error:', error);
+        } finally {
+          this.isLoading = false;
+          this.isSaving = false;
         }
+      },
+
+      error: (error: any) => {
+        console.error('Credit note API error:', error);
+        this.isLoading = false;
+        this.isSaving = false;
       }
-
-      // creditNoteForPurchaseDetails may come as string after SQL JSON_QUERY
-      if (typeof d.creditNoteForPurchaseDetails === 'string') {
-        try {
-          d.creditNoteForPurchaseDetails = JSON.parse(d.creditNoteForPurchaseDetails);
-        } catch (err) {
-          console.error('creditNoteForPurchaseDetails parse failed:', err);
-          d.creditNoteForPurchaseDetails = [];
-        }
-      }
-
-      console.log('PARSED DATA:', d);
-
-      /* ===== PATCH HEADER ===== */
-     
-this.addEditForm.patchValue({
-  creditNoteForPurchaseId: d.creditNoteForPurchaseId ?? 0,
-  saleInvoiceId: d.SaleInvoiceId ?? 0,
-
-  invoiceHeading: d.InvoiceHeading ?? '',
-  invoiceHeadingInt: d.InvoiceHeadingInt ?? '',
-  companyId: d.CompanyId ?? this.companyId,
-  invoiceNo: d.InvoiceNo ?? '',
-  shipTo: d.ShipTo ?? 0,
-  accountId: d.AccountId ?? null,
-
-  invoiceDate: d.InvoiceDate
-    ? this.safeDate(d.InvoiceDate)
-    : '',
-  claimDate: d.ClaimDate
-    ? this.safeDate(d.ClaimDate)
-    : new Date(),
-  dueDate: d.DueDate ? this.safeDate(d.DueDate) : '',
-  shipDate: d.ShipDate ? this.safeDate(d.ShipDate) : '',
-  dated: d.Dated ? this.safeDate(d.Dated) : '',
-
-  transport: d.Transport ?? '',
-  transportNameManual: d.TransportNameManual ?? '',
-  shippingBillNo: d.ShippingBillNo ?? '',
-  grNo: d.GRNo ?? '',
-  orderNo: d.OrderNo ?? '',
-  vehicle: d.Vehicle ?? '',
-  formNo: d.FormNo ?? '',
-  weight: d.Weight ?? '',
-  creditDays: d.CreditDays ?? '',
-  packingNo: d.PackingNo ?? '',
-  docuThru: d.DocuThru ?? '',
-  station: d.Station ?? '',
-  rgpNo: d.RGPNo ?? '',
-
-  billNo: d.BillNo ?? '',
-  billDate: d.BillDate ?? '',
-  billAmount: d.BillAmount ?? 0,
-  billTaxAmount: d.BillTaxAmount ?? 0,
-  billFreight: d.BillFreight ?? '',
-  advance: d.Advance ?? 0,
-
-  freight: d.Freight ?? '',
-  packages: d.Packages ?? '',
-  pvtMark: d.PvtMark ?? '',
-
-  ecomGSTIN: d.EcomGSTIN ?? '',
-  ewayNo: d.EwayNo ?? '',
-  shBNo: d.ShBNo ?? '',
-  shipPartNo: d.ShipPartNo ?? '',
-  portLoading: d.PortLoading ?? '',
-  portDischarge: d.PortDischarge ?? '',
-  finalDestination: d.FinalDestination ?? '',
-
-  subTotal: d.SubTotal ?? 0,
-  roundAndTotal: d.RoundAndTotal ?? 0,
-  taxableSale: d.TaxableSale ?? 0,
-
-  centralGst: d.CentralGst ?? 0,
-  localGst: d.LocalGst ?? 0,
-  tcs: d.Tcs ?? 0,
-  swachBharat: d.SwachBharat ?? 0,
-
-  otherCharge: d.OtherCharge ?? 0,
-  value: d.Value ?? 0,
-  otherCharge1: d.OtherCharge1 ?? 0,
-  value1: d.Value1 ?? 0,
-  extraAmount: d.ExtraAmount ?? 0,
-
-  entrBy: d.EntrBy ?? ''
-}, { emitEvent: false });
-
-
-      /* Transport manual */
-      this.showTransportManual =
-        !d.Transport || d.Transport === 0;
-
-      if (this.showTransportManual) {
-        setTimeout(() => {
-          this.transportManualInput?.nativeElement.focus();
-        }, 0);
-      }
-
-      /* ===== PATCH DETAILS ===== */
-      this.creditNoteForPurchaseDetails.clear();
-this.itemSearchCtrls = {};
-this.filteredItems = {};
-      (d.creditNoteForPurchaseDetails || []).forEach((row: any,index: number) => {
-
-        const fg = this.createCreditNotePurchaseInvoiceDetail();
-
-       
-fg.patchValue({
-  creditNoteForPurchaseDetailId:
-    row.creditNoteForPurchaseDetailId ??
-    row.CreditNoteForPurchaseDetailId ?? 0,
-
-  creditNoteForPurchaseId:
-    row.creditNoteForPurchaseId ??
-    row.CreditNoteForPurchaseId ?? 0,
-
-  saleInvoiceDetailId:
-    row.saleInvoiceDetailId ?? row.SaleInvoiceDetailId ?? 0,
-
-  saleInvoiceId:
-    row.saleInvoiceId ?? row.SaleInvoiceId ?? 0,
-
-  barcode: row.barcode ?? row.Barcode ?? '',
-  itemId: row.itemId ?? row.ItemId ?? null,
-  remarks: row.remarks ?? row.Remarks ?? '',
-  hsn: row.hsn ?? row.HSN ?? '',
-  artNo: row.artNo ?? row.ArtNo ?? '',
-  size: row.size ?? row.Size ?? '',
-  color: row.color ?? row.Color ?? '',
-  pack1: row.pack1 ?? row.Pack1 ?? '',
-  pack2: row.pack2 ?? row.Pack2 ?? '',
-
-  unit: row.unit ?? row.Unit ?? 0,
-  qty: row.qty ?? row.Qty ?? 0,
-  rate: row.rate ?? row.Rate ?? 0,
-  mRate: row.mRate ?? row.MRate ?? 0,
-  discPer: row.discPer ?? row.DiscPer ?? 0,
-  discAmt: row.discAmt ?? row.DiscAmt ?? 0,
-
-  taxableValueId:
-    row.taxableValueId ?? row.TaxableValueId ?? null,
-
-  accountId:
-    row.detailAccountId ??
-    row.DetailAccountId ??
-    row.accountId ??
-    row.AccountId ?? 0,
-
-  taxPercent: row.taxPercent ?? row.TaxPercent ?? 0,
-
-  rowTotal: row.rowTotal ?? row.RowTotal ?? 0,
-
-  taxTableRowSubTotal:
-    row.taxTableRowSubTotal ??
-    row.TaxTableRowSubTotal ?? 0,
-
-  includedRate: row.includedRate ?? row.IncludedRate ?? 0
-}, { emitEvent: false });
-
-        this.creditNoteForPurchaseDetails.push(fg);
-          // Initialize search for this row
-  this.filteredItems[index] = [...this.listOfAllItem];
-
-  this.itemSearchCtrls[index] = new FormControl('');
-
-  this.itemSearchCtrls[index].valueChanges.subscribe(value => {
-
-    const search = (value || '').toLowerCase();
-
-    this.filteredItems[index] = this.listOfAllItem.filter(item =>
-      (item.itemName || '').toLowerCase().includes(search)
-    ).sort((a: any, b: any) => {
-
-      const aName = (a.itemName || '').toLowerCase();
-      const bName = (b.itemName || '').toLowerCase();
-
-      const aStarts = aName.startsWith(search);
-      const bStarts = bName.startsWith(search);
-
-      // Items starting with search come first
-      if (aStarts && !bStarts) return -1;
-      if (!aStarts && bStarts) return 1;
-
-      // Then alphabetical
-      return aName.localeCompare(bName);
-    });
-;
-
-  });
-
-  this.filteredTaxes[index] = [...this.listOfTaxTableData];
-
-this.taxSearchCtrls[index] = new FormControl('');
-
-// this.taxSearchCtrls[index].valueChanges.subscribe(value => {
-
-//   const search = (value || '').toLowerCase();
-
-//   this.filteredTaxes[index] =
-//     this.listOfTaxTableData.filter(tax =>
-//       (tax.salePurcAccountName || '')
-//         .toLowerCase()
-//         .includes(search)
-//     );
-
-// });
-this.taxSearchCtrls[index].valueChanges.subscribe(value => {
-
-  const search = (value || '').toLowerCase().trim();
-
-  this.filteredTaxes[index] = this.listOfTaxTableData
-    .filter((tax: any) =>
-      (tax.salePurcAccountName || '').toLowerCase().includes(search)
-    )
-    .sort((a: any, b: any) => {
-
-      const aName = (a.salePurcAccountName || '').toLowerCase();
-      const bName = (b.salePurcAccountName || '').toLowerCase();
-
-      const aStarts = aName.startsWith(search);
-      const bStarts = bName.startsWith(search);
-
-      // Names starting with search text first
-      if (aStarts && !bStarts) return -1;
-      if (!aStarts && bStarts) return 1;
-
-      // Then alphabetical
-      return aName.localeCompare(bName);
-    });
-
-});
-        this.listenRowCalculation(fg);
-        this.recalculateTax(fg);
-      });
-
-      /* FINAL TOTAL RECALC */
-      this.recalculateInvoiceTaxRates();
-      this.recalculateSubTotal();
-       this.isLoading = false;
-       this.isSaving = false;   // optional
-
-      console.log(
-        'FINAL FORM VALUE 👉',
-        this.addEditForm.value
-      );
     });
 }
+
 
 // updateData(): void {
 
@@ -2601,30 +2879,37 @@ private safeDate(date: string | Date | null): string {
 }
 
 
-  getInvoiceHeading() {
+getInvoiceHeading() {
+  this.http.getAllDataId(ApiUrl.getCraditNoteByCompanyId, this.companyId)
+    .subscribe((res: any) => {
 
-    this.http.getAllDataId(ApiUrl.listOfSaleData, this.companyId)
-      .subscribe((res: any[]) => {
+      console.log('Credit Note API Response:', res);
 
-        if (res?.length) {
+      const data = res?.data;
 
-          const sorted = res.sort((a, b) =>
-            b.saleInvoiceId - a.saleInvoiceId
-          );
+      if (res?.success && Array.isArray(data) && data.length > 0) {
 
-          const lastHeading = sorted[0].invoiceHeadingInt;
+        // Get latest Credit Note
+        const sorted = [...data].sort((a: any, b: any) =>
+          b.creditNoteForPurchaseId - a.creditNoteForPurchaseId
+        );
 
+        const lastHeading = sorted[0]?.invoiceHeadingInt;
+
+        console.log('Latest Credit Note:', sorted[0]);
+        console.log('Latest invoiceHeadingInt:', lastHeading);
+
+        if (lastHeading) {
           this.addEditForm.patchValue({
             invoiceHeadingInt: lastHeading
           });
 
-          // ✅ trigger same logic as dropdown change
+          // Load heading details
           this.loadHeadingData(lastHeading);
-
         }
-
-      });
-  }
+      }
+    });
+}
   loadHeadingData(headingId: number) {
 
   if (!headingId) return;
@@ -2649,9 +2934,7 @@ private safeDate(date: string | Date | null): string {
     });
 
   // ❗ don't regenerate invoice number in edit mode
-  if(!this.isEditMode){
-    this.getNextInvoiceNumber(Number(headingId));
-  }
+ 
 }
 
 
@@ -3466,7 +3749,7 @@ removeInvoiceDetailRow(index: number) {
     return;
   }
 
-  const dialogRef = this.dialog.open(ConfirmItemDelete, {
+  const dialogRef = this.dialog.open(DeleteCreditNoteItem, {
     width: '400px',
     disableClose: true,
     data: {
@@ -4946,7 +5229,7 @@ openInvouveHeadingMaster(data?: any) {
 
   dialogRef.afterClosed().subscribe(result => {
     if (result) {
-       this.getSaleHeading(); // reload list automatically
+       this.getPurchaseHeading(); // reload list automatically
     }
   });
 }
@@ -5100,7 +5383,62 @@ openPdfModel() {
     }
   });
 }
+@HostListener('document:keydown', ['$event'])
+onInvoiceNoKeyDown(event: KeyboardEvent): void {
 
+  if (event.key !== 'ArrowLeft') {
+    return;
+  }
+
+  event.preventDefault();
+  event.stopPropagation();
+
+  console.log('INVOICE NO LEFT ARROW');
+
+  // =====================================================
+  // FIND INVOICE HEADING MAT-SELECT
+  // =====================================================
+
+  const invoiceHeading = document.getElementById(
+    'invoiceHeading'
+  ) as HTMLElement | null;
+
+  console.log('INVOICE HEADING ELEMENT:', invoiceHeading);
+
+  if (!invoiceHeading) {
+    console.log('INVOICE HEADING NOT FOUND');
+    return;
+  }
+
+  // =====================================================
+  // CLOSE ANY OPEN MAT-SELECT
+  // =====================================================
+
+  const openSelects = Array.from(
+    document.querySelectorAll(
+      'mat-select[aria-expanded="true"]'
+    )
+  ) as HTMLElement[];
+
+  openSelects.forEach(select => {
+    select.blur();
+  });
+
+  // =====================================================
+  // FOCUS INVOICE HEADING
+  // =====================================================
+
+  setTimeout(() => {
+
+    invoiceHeading.focus();
+
+    console.log(
+      'INVOICE HEADING FOCUS RESULT:',
+      document.activeElement
+    );
+
+  }, 100);
+}
 
 @HostListener('document:keydown', ['$event'])
 onLeftArrowBack(

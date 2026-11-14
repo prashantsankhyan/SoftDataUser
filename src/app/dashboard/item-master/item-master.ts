@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { DeleteItemMaster } from './delete-item-master/delete-item-master';
 import { AddEditItemMaster } from './add-edit-item-master/add-edit-item-master';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-item-master',
@@ -30,11 +31,13 @@ selectedRowIndex = -1;
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Item Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

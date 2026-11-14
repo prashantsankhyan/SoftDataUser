@@ -9,6 +9,7 @@ import { ApiUrl } from '../../_core/apiUrl';
 import { DeletePaymentReceipt } from './delete-payment-receipt/delete-payment-receipt';
 import { AddEditPaymentReceipt } from './add-edit-payment-receipt/add-edit-payment-receipt';
 import { Narration } from '../narration/narration';
+import { Title } from '@angular/platform-browser';
 @Component({
   selector: 'app-payment-receipt',
    imports: [CommonModule,MaterialModule,ReactiveFormsModule,FormsModule],
@@ -29,11 +30,14 @@ selectedRowIndex = -1;
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     
+private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Payment Receipt | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();
@@ -186,10 +190,19 @@ addEditData(data?: any) {
 }
 
 deleteData(row: any) {
+
   const dialogRef = this.dialog.open(DeletePaymentReceipt, {
     width: '360px',
     disableClose: true,
-    data:row.PaymentReceiptId
+    data: row.PaymentReceiptId
+  });
+
+  dialogRef.afterClosed().subscribe(result => {
+
+    if (result?.success === true) {
+      this.getAllData();
+    }
+
   });
 }
 }

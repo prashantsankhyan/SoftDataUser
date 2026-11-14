@@ -8,6 +8,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { DeleteRegisterType } from './delete-register-type/delete-register-type';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-register-type',
@@ -30,11 +31,13 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Registration Type  Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

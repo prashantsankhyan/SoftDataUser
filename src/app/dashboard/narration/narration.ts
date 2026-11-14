@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { DeleteNarration } from './delete-narration/delete-narration';
 import { AddEditNarration } from './add-edit-narration/add-edit-narration';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-narration',
@@ -29,11 +30,13 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+     this.titleService.setTitle('Narration Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

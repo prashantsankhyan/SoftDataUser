@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { DeleteTransportMaster } from './delete-transport-master/delete-transport-master';
 import { AddEditTransportMaster } from './add-edit-transport-master/add-edit-transport-master';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-transport-master',
@@ -29,11 +30,13 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Transport Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

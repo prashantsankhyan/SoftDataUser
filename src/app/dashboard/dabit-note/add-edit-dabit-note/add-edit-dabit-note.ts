@@ -19,6 +19,7 @@ import { AddEditTransportMaster } from '../../transport-master/add-edit-transpor
 import { AddEditUnitMaster } from '../../unit-master/add-edit-unit-master/add-edit-unit-master';
 import { SalePdf } from '../../sale-master/sale-pdf/sale-pdf';
 import { AllApiService } from '../../../_core/_service/all-api.service';
+import { DeleteDabitNoteItem } from '../delete-dabit-note-item/delete-dabit-note-item';
 
 @Component({
   selector: 'app-add-edit-dabit-note',
@@ -181,7 +182,8 @@ autocomplete!: MatAutocompleteTrigger;
 matSelects!: QueryList<MatSelect>;
 @ViewChildren('itemSelect') itemSelects!: QueryList<ElementRef>;
  @ViewChild('accountSelect') accountSelect!: MatSelect;
- 
+ @ViewChild('invoiceNoInput')
+invoiceNoInput!: ElementRef<HTMLInputElement>;
   @ViewChild('accountShipTo') accountShipTo!: ElementRef;
   @ViewChild('invoiceHeading') invoiceHeading!: ElementRef;
 @ViewChildren('slectItem') slectItem!: QueryList<ElementRef>;
@@ -263,6 +265,8 @@ showAddNewOption = false;
 private itemArrowLeftBack = false;
 private itemEnterNavigation = false;
 whatsappNumber: string = '';
+originalInvoiceHeadingId: number | null = null;
+originalInvoiceNo: string = '';
   constructor(@Inject(MAT_DIALOG_DATA) public data:any,private fb: FormBuilder,
   private titleCase: TitleCasePipe ,private http:AllApiService,
   private cRouter:ActivatedRoute,
@@ -303,9 +307,20 @@ this.getInvoiceHeading();
 
   this.addEditForm.get('invoiceHeadingInt')?.valueChanges
     .subscribe(val => {
-      if (val && !this.isEditMode) {
-        this.getNextInvoiceNumber(val);
-      }
+      // if (val && !this.isEditMode) {
+      //   this.getNextInvoiceNumber(val);
+        
+      // }
+      console.log('Edit Mode:', this.isEditMode);
+
+    if (this.isEditMode) {
+      return;
+    }
+
+    if (val) {
+      this.getNextInvoiceNumber(Number(val));
+    } 
+    
     });
 
   this.addEditForm.get('value')?.valueChanges.subscribe(v => {
@@ -396,10 +411,13 @@ onOpened(type: string, opened: boolean,index?: number) {
   case 'tax':
     this.dabitNoteSaleDetails.controls.forEach((_, index) => {
 
-  this.filteredTaxes[index] = this.listOfTaxTableData.filter(
-    tax => tax.gstVatClassName === 'Sale/In'
-  );
+  // this.filteredTaxes[index] = this.listOfTaxTableData.filter(
+  //   tax => tax.gstVatClassName === 'Sale/In'
+  // );
 
+  this.filteredTaxes[index] = this.listOfTaxTableData.filter(
+  tax => ['Purchase/Ex', 'Sale/In'].includes(tax.gstVatClassName)
+);
   this.taxSearchCtrls[index]?.setValue('', {
     emitEvent: false
   });
@@ -665,6 +683,7 @@ handleMatSelectEnterIndex(
 }
 
 onHeadingKeyDown(event: KeyboardEvent) {
+  
   const headingId = this.addEditForm.get('invoiceHeadingInt')?.value;
 
   if (event.key === 'Tab' && !headingId) {
@@ -1190,76 +1209,168 @@ togglePopup() {
     }
   });
 }
-
-onHeadingSelect(event: any) {
-  const headingId = event.target.value; // the selected ID
-   this.http.getAllDataId(ApiUrl.getSaleHeading,headingId)
-    .subscribe({
-      next: (res: any) => {
-        console.log('API RESPONSE:', res);
-
-        // Make sure the API call was successful and data exists
-        if (res?.success && res.data) {
-          const data = res.data; // extract actual group object
-
-            this.headingPermission = data.permission; // store permission
-        console.log('Permission:', this.headingPermission);
-        }
-
-        this.showSpiner = false;
-        this.cdr.detectChanges();
-      },
-      error: (err:any) => {
-        console.error(err);
-        this.showSpiner = false;
-        this.cdr.detectChanges();
-      }
-    });
+// onHeadingSelect(event: any) {
  
+ 
+//   const headingId = event.target.value; // the selected ID
+    
+//    this.http.getAllDataId(ApiUrl.getDabitNoteHeadingById,headingId)
+//     .subscribe({
+      
+//       next: (res: any) => {
+        
+//         console.log('API RESPONSE4444:', res);
+
+//         // Make sure the API call was successful and data exists
+//         if (res?.success && res.data) {
+//           const data = res.data; // extract actual group object
+
+//             this.headingPermission = data.permission; // store permission
+//         console.log('Permission:', this.headingPermission);
+//         }
+
+//         this.showSpiner = false;
+//         this.cdr.detectChanges();
+//       },
+//       error: (err) => {
+//         console.error(err);
+//         this.showSpiner = false;
+//         this.cdr.detectChanges();
+//       }
+//     });
+ 
+//   if (!headingId) return;
+
+//   // Call your existing logic to get next invoice number
+//   this.getNextInvoiceNumber(Number(headingId));
+// }
+
+moveToInvoiceDate(event: Event): void {
+  event.preventDefault();
+
+  this.invoiceDateInput?.nativeElement.focus();
+}
+focusInvoiceField(): void {
+  setTimeout(() => {
+    if (this.headingPermission == '1') {
+      this.invoiceDateInput?.nativeElement.focus();
+    } else {
+      this.invoiceNoInput?.nativeElement.focus();
+    }
+  }, 100);
+}
+onHeadingSelect(event: any): void {
+
+  const headingId = Number(event.value);
+
+  console.log('Selected Heading ID:', headingId);
+  console.log('Original Heading ID:', this.originalInvoiceHeadingId);
+  console.log('Original Invoice No:', this.originalInvoiceNo);
+  console.log('Edit Mode:', this.isEditMode);
+
   if (!headingId) return;
 
-  // Call your existing logic to get next invoice number
-  this.getNextInvoiceNumber(Number(headingId));
+  this.http.getAllDataId(
+    ApiUrl.getDabitNoteHeadingById,
+    headingId
+  ).subscribe({
+    next: (res: any) => {
+
+      if (res?.success && res.data) {
+        this.headingPermission = res.data.permission;
+        if (this.headingPermission == '2') {
+  setTimeout(() => {
+    this.invoiceNoInput?.nativeElement.focus();
+  }, 100);
 }
+      }
+
+      this.showSpiner = false;
+      this.cdr.detectChanges();
+    },
+    error: (err: any) => {
+      console.error('Heading API Error:', err);
+      this.showSpiner = false;
+      this.cdr.detectChanges();
+    }
+  });
+
+  // Edit Mode + Same Heading ID
+  if (
+    this.isEditMode &&
+    headingId === Number(this.originalInvoiceHeadingId)
+  ) {
+
+    this.addEditForm.patchValue({
+      invoiceNo: this.originalInvoiceNo
+    }, { emitEvent: false });
+
+    console.log('Original Invoice No Restored:', this.originalInvoiceNo);
+
+    return;
+  }
+
+  // Add Mode OR Edit Mode with changed Heading
+  this.getNextInvoiceNumber(headingId);
+}
+
 
 
 
 getSaleHeading() {
-   return this.http.getAllDataId(ApiUrl.listSaleHeading, this.companyId)
+   return this.http.getAllDataId(ApiUrl.getDabitNoteHeading,this.companyId)
     .toPromise()
     .then((res: any) => {
       this.listOfSaleHeadingData = res?.data || [];
+      console.log('Debit Note Heading List:', res);
     });
 }
 
 getNextInvoiceNumber(headingId: number) {
+ 
+
+
   if (!headingId) return;
 
   const heading = this.listOfSaleHeadingData.find(
-    x => Number(x.id) === Number(headingId)
+    (x: any) => Number(x.id) === Number(headingId)
   );
+
   if (!heading) return;
 
-  const startFrom = Number(heading.numberStartFrom);
-  const prefix = heading?.prefix?.trim() || '';
-  const suffix = heading?.suffix?.trim() || '';   // ✅ add this
+  const startFrom = Number(heading.numberStartFrom) || 1;
+  const prefix = heading.prefix?.trim() || '';
+  const suffix = heading.suffix?.trim() || '';
 
-  this.http
-    .getNextInvoiceNo(this.companyId, headingId, startFrom, prefix, suffix)
-    .subscribe({
-      next: (res:any) => {
-        const nextNo = res.nextInvoiceNo?.toString();
-        if (nextNo) {
-          this.addEditForm.patchValue(
-            { invoiceNo: nextNo },
-            { emitEvent: false }
-          );
-        }
-      },
-      error: (err:any) => console.error('Error fetching next invoice:', err)
-    });
+  this.http.getNextInvoiceDabitNo(
+    this.companyId,
+    headingId,
+    startFrom,
+    prefix,
+    suffix
+  ).subscribe({
+
+    next: (res: any) => {
+
+      console.log('API Response000:', res);
+
+      const nextNo = res?.nextDabitNoteNo;
+      
+      if (nextNo) {
+        this.addEditForm.patchValue(
+          { invoiceNo: nextNo.toString() },
+          { emitEvent: false }
+        );
+      }
+
+    },
+
+    error: (err: any) => {
+      console.error('Error fetching next invoice:', err);
+    }
+
+  });
 }
-
 
 
 
@@ -2331,6 +2442,12 @@ updateData(): void {
       }
 
       console.log('PARSED DATA:', d);
+      this.originalInvoiceHeadingId = Number(d.InvoiceHeadingInt);
+
+   this.originalInvoiceNo = d.InvoiceNo?.toString() || '';
+
+console.log('Original Heading ID:', this.originalInvoiceHeadingId);
+console.log('Original Invoice No:', this.originalInvoiceNo);
 
       /* ===== PATCH HEADER ===== */
      
@@ -2584,13 +2701,13 @@ private safeDate(date: string | Date | null): string {
 
   getInvoiceHeading() {
 
-    this.http.getAllDataId(ApiUrl.listOfSaleData, this.companyId)
+    this.http.getAllDataId(ApiUrl.dabitNoteaByCompanyId, this.companyId)
       .subscribe((res: any[]) => {
 
         if (res?.length) {
 
           const sorted = res.sort((a, b) =>
-            b.saleInvoiceId - a.saleInvoiceId
+            b.dabitNoteId - a.dabitNoteId
           );
 
           const lastHeading = sorted[0].invoiceHeadingInt;
@@ -2607,10 +2724,9 @@ private safeDate(date: string | Date | null): string {
       });
   }
   loadHeadingData(headingId: number) {
-
   if (!headingId) return;
 
-  this.http.getAllDataId(ApiUrl.getSaleHeading, headingId)
+  this.http.getAllDataId(ApiUrl.getDabitNoteHeadingById, headingId)
     .subscribe({
       next: (res: any) => {
 
@@ -2630,9 +2746,9 @@ private safeDate(date: string | Date | null): string {
     });
 
   // ❗ don't regenerate invoice number in edit mode
-  if(!this.isEditMode){
-    this.getNextInvoiceNumber(Number(headingId));
-  }
+  // if(!this.isEditMode){
+  //   this.getNextInvoiceNumber(Number(headingId));
+  // }
 }
 
 
@@ -3434,7 +3550,7 @@ removeInvoiceDetailRow(index: number) {
     return;
   }
 
-  const dialogRef = this.dialog.open(ConfirmItemDelete, {
+  const dialogRef = this.dialog.open(DeleteDabitNoteItem, {
     width: '400px',
     disableClose: true,
     data: {

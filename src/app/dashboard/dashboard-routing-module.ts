@@ -128,6 +128,18 @@ const routes: Routes = [
         path:'creditNote',
         loadChildren:()=>import('./credit-note/credit-note-module').then(m=>m.CreditNoteModule)
     },
+    {
+        path:'journalVoucher',
+        loadChildren:()=>import('./journal-voucher/journal-voucher-module').then(m=>m.JournalVoucherModule)
+    },
+     {
+        path:'dNoteHeading',
+        loadChildren:()=>import('./dabit-note-heading/dabit-note-heading-module').then(m=>m.DabitNoteHeadingModule)
+    },
+     {
+        path:'cNoteHeading',
+        loadChildren:()=>import('./credit-note-heading/credit-note-heading-module').then(m=>m.CreditNoteHeadingModule)
+    },
 
     
      

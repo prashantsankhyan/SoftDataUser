@@ -10,6 +10,7 @@ import { ApiUrl } from '../../_core/apiUrl';
 
 import { DeleteCategory } from './delete-category/delete-category';
 import { AddEditCategory } from './add-edit-category/add-edit-category';
+import { Title } from '@angular/platform-browser';
 
 
 @Component({
@@ -32,11 +33,13 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Category Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

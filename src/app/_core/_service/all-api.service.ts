@@ -46,6 +46,30 @@ getNextInvoiceNo(
   });
 }
 
+getNextInvoiceDabitNo(
+  companyId: number,
+  invoiceHeadingInt: number,
+  startFrom: number,
+  prefix: string | null,
+  suffix: string | null
+) {
+  const apiUrl = `${environment.apiBaseUrl}${ApiUrl.nextToDabitNoteHeading}`;
+
+  return this.http.get<{ nextInvoiceNo: string }>(apiUrl, {
+    params: {
+      companyId: companyId.toString(),
+      invoiceHeadingInt: invoiceHeadingInt.toString(),
+      startFrom: startFrom.toString(),
+      prefix: prefix ?? '',
+      suffix: suffix ?? ''
+    }
+  });
+}
+
+
+
+
+
 getNextInvoiceNoPurchase(
   companyId: number,
   invoiceHeadingInt: number,
@@ -63,6 +87,27 @@ getNextInvoiceNoPurchase(
       startFrom: startFrom.toString(),
       prefix: prefix ?? '',   // send empty if null
       suffix: suffix ?? ''    // new suffix param
+    }
+  });
+}
+
+
+getNextInvoiceCreditNoHeading(
+  companyId: number,
+  invoiceHeadingInt: number,
+  startFrom: number,
+  prefix: string | null,
+  suffix: string | null
+) {
+  const apiUrl = `${environment.apiBaseUrl}${ApiUrl.nextToCreditNoteHeading}`;
+
+  return this.http.get<{ nextInvoiceNo: string }>(apiUrl, {
+    params: {
+      companyId: companyId.toString(),
+      invoiceHeadingInt: invoiceHeadingInt.toString(),
+      startFrom: startFrom.toString(),
+      prefix: prefix ?? '',
+      suffix: suffix ?? ''
     }
   });
 }
@@ -91,6 +136,11 @@ getNextInvoiceNoPurchase(
     })
     )
   } 
+  addEditDataVoucher(url: string, json: any): Observable<any> {
+  const apiUrl = `${environment.apiBaseUrl}${url}`;
+
+  return this.http.post<any>(apiUrl, json);
+}
 
 addEditDataCreditDate(url: string, json: object): Observable<any> {
   const apiUrl = `${environment.apiBaseUrl}${url}`;

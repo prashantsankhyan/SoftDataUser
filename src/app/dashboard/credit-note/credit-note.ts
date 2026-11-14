@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { AddEditCreditNote } from './add-edit-credit-note/add-edit-credit-note';
 import { DeleteCreditNote } from './delete-credit-note/delete-credit-note';
-
+import { Title } from '@angular/platform-browser';
 @Component({
   selector: 'app-credit-note',
    imports: [CommonModule,MaterialModule,ReactiveFormsModule,FormsModule],
@@ -26,14 +26,18 @@ listOfData: any[] = [];
 originalList: any[] = [];
 itemWiseList: any[] = [];
 selectedRowIndex = -1;
+currentIndianDate: string = '';
 constructor(
   private api: AllApiService,
   private cdr: ChangeDetectorRef,
   private dialog: MatDialog,
-  private router: Router
+  private router: Router,
+  
+private titleService: Title
 ) {}
 
 ngOnInit(): void {
+    this.titleService.setTitle('Credit Note | SoftData');
   this.getLoggedUser();
   this.getPermissions();
 
@@ -43,7 +47,12 @@ ngOnInit(): void {
   this.loadToggleValue();
 
   // Confirm when the user changes Include / Exclude
-
+this.currentIndianDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  }).format(new Date());
 }
 
 /* ======================================================
@@ -277,16 +286,17 @@ deleteData(row: any) {
   const dialogRef = this.dialog.open(DeleteCreditNote, {
     width: '360px',
     disableClose: true,
-    data: row.dabitNoteId
+    data: row.creditNoteForPurchaseId
   });
 
   dialogRef.afterClosed().subscribe(result => {
-    if (result) {
-      this.refreshList();   // 🔥 keeps toggle state
+
+    if (result?.success === true) {
+      this.refreshList();
     }
+
   });
 }
-
 /* ======================================================
    GETTER
 ====================================================== */

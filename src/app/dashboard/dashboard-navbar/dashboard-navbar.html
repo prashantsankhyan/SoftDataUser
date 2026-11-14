@@ -78,6 +78,8 @@
                          <a class="collapse-item" routerLink="./categoryMaster" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Category Master</a>
                       <a class="collapse-item"routerLink="./transportMaster" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Transport Master</a>
                        <a class="collapse-item" routerLink='./headingMaster' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading Master</a>
+                       <a class="collapse-item" routerLink='./dNoteHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Dabid Note Heading</a>
+                       <a class="collapse-item" routerLink='./cNoteHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Credit Note Heading</a>
                        <a class="collapse-item"routerLink="./gstVat" routerLinkActive="active" style="font-family: system-ui;font-weight:500">GST VAT Master</a>
                        <a class="collapse-item" routerLink='./saleHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading For Sale</a>
                                               <a class="collapse-item" routerLink='./purchaseHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading For Purchase</a>
@@ -185,6 +187,13 @@
 >
   Item
 </button>
+
+  
+
+ 
+
+
+
   <button
   type="button"
   routerLink='./screen'
@@ -206,7 +215,7 @@
   type="button"
   [class.active-navbar]="router.url.startsWith('/dashboard/purchaseMaster')"
   class="navbar-btn ml-2"
-  (click)="openPurchaseInNewTab('dashboard/purchaseMaster')"
+  (click)="openPageInNewTab('dashboard/purchaseMaster')"
   
 >
   Purchase
@@ -216,7 +225,7 @@
   type="button"
   [class.active-navbar]="router.url.startsWith('/dashboard/dabitNote')"
   class="navbar-btn ml-2"
-  (click)="openDabitInNewTab('dashboard/dabitNote')"
+  (click)="openPageInNewTab('dashboard/dabitNote')"
   
 >
   Dabit Note
@@ -226,9 +235,16 @@
   type="button"
   [class.active-navbar]="router.url.startsWith('/dashboard/creditNote')"
   class="navbar-btn ml-2"
-  (click)="openCreditInNewTab('dashboard/creditNote')"
+  (click)="openPageInNewTab('dashboard/creditNote')"
 >
 Credit Note
+</button>
+<button
+  type="button"
+  class="navbar-btn ml-2"
+  [class.active-navbar]="router.url.startsWith('/dashboard/journalVoucher')"
+  (click)="openPageInNewTab('dashboard/journalVoucher')">
+   Journal Voucher
 </button>
 
   <button

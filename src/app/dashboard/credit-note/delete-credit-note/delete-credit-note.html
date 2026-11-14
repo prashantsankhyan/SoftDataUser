@@ -1,1 +1,12 @@
-<p>delete-credit-note works!</p>
+<h2 mat-dialog-title>Delete Dabit Note</h2>
+
+    <mat-dialog-content>
+      Are you sure you want to delete Dabit Note ?
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button mat-stroked-button (click)="onNoClick()">Cancel</button>
+      <button mat-raised-button color="warn" (click)="deleteRecord()">
+        Delete
+      </button>
+    </mat-dialog-actions>

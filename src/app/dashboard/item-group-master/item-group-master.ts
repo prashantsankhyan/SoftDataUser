@@ -9,6 +9,7 @@ import { ApiUrl } from '../../_core/apiUrl';
 import { AddEditItemGroupMaster } from './add-edit-item-group-master/add-edit-item-group-master';
 import { DeleteGroupMaster } from '../group-master/delete-group-master/delete-group-master';
 import { DeleteItemGroup } from './delete-item-group/delete-item-group';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-item-group-master',
@@ -30,11 +31,13 @@ selectedRowIndex = -1;
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Item Group Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

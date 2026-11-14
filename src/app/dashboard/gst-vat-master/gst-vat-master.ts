@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { AddEditGstVatMaster } from './add-edit-gst-vat-master/add-edit-gst-vat-master';
 import { DeleteGstVatMaster } from './delete-gst-vat-master/delete-gst-vat-master';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-gst-vat-master',
@@ -29,11 +30,12 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
- 
+     private router:Router,
+ private titleService: Title
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Gst Vat Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

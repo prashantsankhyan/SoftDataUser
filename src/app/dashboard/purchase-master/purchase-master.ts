@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { AddEditPurchaseMaster } from './add-edit-purchase-master/add-edit-purchase-master';
 import { DeletePurchase } from './delete-purchase/delete-purchase';
-
+import { Title } from '@angular/platform-browser';
 @Component({
   selector: 'app-purchase-master',
    imports: [CommonModule,MaterialModule,ReactiveFormsModule,FormsModule],
@@ -27,14 +27,17 @@ listOfData: any[] = [];
 originalList: any[] = [];
 itemWiseList: any[] = [];
 selectedRowIndex = -1;
+currentIndianDate: string = '';
 constructor(
   private api: AllApiService,
   private cdr: ChangeDetectorRef,
   private dialog: MatDialog,
-  private router: Router
+  private router: Router,
+  private titleService: Title
 ) {}
 
 ngOnInit(): void {
+   this.titleService.setTitle('Purchase Master | SoftData');
   this.getLoggedUser();
   this.getPermissions();
 
@@ -51,6 +54,12 @@ this.permissionForm
   ?.valueChanges.subscribe(() => {
     this.callAddEditSalePermission();
   });
+   this.currentIndianDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  }).format(new Date());
 }
 
 /* ======================================================
@@ -286,6 +295,7 @@ addEditData(data?: any) {
 }
 
 deleteData(row: any) {
+
   const dialogRef = this.dialog.open(DeletePurchase, {
     width: '360px',
     disableClose: true,
@@ -293,9 +303,11 @@ deleteData(row: any) {
   });
 
   dialogRef.afterClosed().subscribe(result => {
-    if (result) {
-      this.refreshList();   // 🔥 keeps toggle state
+
+    if (result?.success === true) {
+      this.refreshList();
     }
+
   });
 }
 

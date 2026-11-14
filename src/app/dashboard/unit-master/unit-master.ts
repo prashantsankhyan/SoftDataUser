@@ -10,6 +10,7 @@ import { ApiUrl } from '../../_core/apiUrl';
 import { DeleteGroupMaster } from '../group-master/delete-group-master/delete-group-master';
 import { AddEditUnitMaster } from './add-edit-unit-master/add-edit-unit-master';
 import { DeleteUnitMaster } from './delete-unit-master/delete-unit-master';
+import { Title } from '@angular/platform-browser';
 
 
 @Component({
@@ -32,11 +33,13 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+     this.titleService.setTitle('Unit  Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

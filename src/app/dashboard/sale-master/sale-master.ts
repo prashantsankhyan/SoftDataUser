@@ -10,7 +10,7 @@ import { DeleteSale } from './delete-sale/delete-sale';
 import { AddEditSale } from './add-edit-sale/add-edit-sale';
 import { AddEditSaleWithChanges } from './add-edit-sale-with-changes/add-edit-sale-with-changes';
 import { ConfirmIncludeExclude } from './confirm-include-exclude/confirm-include-exclude';
-
+import { Title } from '@angular/platform-browser';
 @Component({
   selector: 'app-sale-master',
  imports: [CommonModule,MaterialModule,ReactiveFormsModule,FormsModule],
@@ -29,14 +29,17 @@ listOfData: any[] = [];
 originalList: any[] = [];
 itemWiseList: any[] = [];
 selectedRowIndex = -1;
+currentIndianDate: string = '';
 constructor(
   private api: AllApiService,
   private cdr: ChangeDetectorRef,
   private dialog: MatDialog,
-  private router: Router
+  private router: Router,
+  private titleService: Title
 ) {}
 
 ngOnInit(): void {
+  this.titleService.setTitle('Sale Master | SoftData');
   this.getLoggedUser();
   this.getPermissions();
 
@@ -82,6 +85,12 @@ ngOnInit(): void {
     });
 
   });
+   this.currentIndianDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  }).format(new Date());
 }
 
 /* ======================================================
@@ -365,8 +374,8 @@ editSale(row: any): void {
 
   }
 }
-
 deleteData(row: any) {
+
   const dialogRef = this.dialog.open(DeleteSale, {
     width: '360px',
     disableClose: true,
@@ -374,9 +383,11 @@ deleteData(row: any) {
   });
 
   dialogRef.afterClosed().subscribe(result => {
-    if (result) {
-      this.refreshList();   // 🔥 keeps toggle state
+
+    if (result?.success === true) {
+      this.refreshList();
     }
+
   });
 }
 

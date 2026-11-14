@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { DeleteSaleHeading } from './delete-sale-heading/delete-sale-heading';
 import { AddEditSaleHeading } from './add-edit-sale-heading/add-edit-sale-heading';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-sale-heading',
@@ -29,11 +30,13 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+     this.titleService.setTitle('Sale Heading | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

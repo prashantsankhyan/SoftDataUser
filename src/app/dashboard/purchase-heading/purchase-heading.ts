@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { AddEditPurchaseHeading } from './add-edit-purchase-heading/add-edit-purchase-heading';
 import { DeletePurchaseHeading } from './delete-purchase-heading/delete-purchase-heading';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-purchase-heading',
@@ -29,11 +30,12 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
- 
+     private router:Router,
+ private titleService: Title
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Purchase Heading | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

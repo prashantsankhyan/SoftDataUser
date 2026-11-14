@@ -9,7 +9,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { ConfirmIncludeExclude } from '../sale-master/confirm-include-exclude/confirm-include-exclude';
 import { DeleteDabitNote } from './delete-dabit-note/delete-dabit-note';
-
+import { Title } from '@angular/platform-browser';
 @Component({
   selector: 'app-dabit-note',
   imports: [CommonModule,MaterialModule,ReactiveFormsModule,FormsModule],
@@ -28,14 +28,17 @@ listOfData: any[] = [];
 originalList: any[] = [];
 itemWiseList: any[] = [];
 selectedRowIndex = -1;
+currentIndianDate: string = '';
 constructor(
   private api: AllApiService,
   private cdr: ChangeDetectorRef,
   private dialog: MatDialog,
-  private router: Router
+  private router: Router,
+  private titleService: Title
 ) {}
 
 ngOnInit(): void {
+  this.titleService.setTitle('Dabit Note | SoftData');
   this.getLoggedUser();
   this.getPermissions();
 
@@ -47,7 +50,12 @@ ngOnInit(): void {
   this.loadToggleValue();
 
   // Confirm when the user changes Include / Exclude
-
+this.currentIndianDate = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  }).format(new Date());
 }
 
 /* ======================================================
@@ -287,7 +295,21 @@ addEditData(data?: any) {
 
 
 
+// deleteData(row: any) {
+//   const dialogRef = this.dialog.open(DeleteDabitNote, {
+//     width: '360px',
+//     disableClose: true,
+//     data: row.dabitNoteId
+//   });
+
+//   dialogRef.afterClosed().subscribe(result => {
+//     if (result) {
+//       this.refreshList();   // 🔥 keeps toggle state
+//     }
+//   });
+// }
 deleteData(row: any) {
+
   const dialogRef = this.dialog.open(DeleteDabitNote, {
     width: '360px',
     disableClose: true,
@@ -295,9 +317,11 @@ deleteData(row: any) {
   });
 
   dialogRef.afterClosed().subscribe(result => {
-    if (result) {
-      this.refreshList();   // 🔥 keeps toggle state
+
+    if (result?.success === true) {
+      this.refreshList();
     }
+
   });
 }
 

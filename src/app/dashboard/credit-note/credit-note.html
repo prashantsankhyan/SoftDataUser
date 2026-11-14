@@ -1,6 +1,19 @@
 <div class="container-fluid">
   
+<div class="voucher-header">
+  <div class="voucher-title">
+    <h4>Credit Note</h4>
+    <span>Accounting / Credit Note</span>
+  </div>
 
+  <div class="voucher-date">
+    <i class="bi bi-calendar3"></i>
+    <div>
+      <small>Credit Note</small>
+      <strong>{{ currentIndianDate }}</strong>
+    </div>
+  </div>
+</div>
   <div class="row mb-3 align-items-center">
     <div class="col-md-6">
       <input
@@ -41,7 +54,7 @@
         (click)="addEditData()">
 
         <mat-icon>add</mat-icon>
-        <span>ADD DABIT NOTE</span>
+        <span>ADD CREDIT NOTE</span>
 
       </button>
 
@@ -100,7 +113,7 @@
               </button>
             </td>
             <td>{{row.accountName}}</td>
-              <td>{{row.typeOfSale}}</td>
+              <td>{{row.typeOfPurchase}}</td>
 
             
 

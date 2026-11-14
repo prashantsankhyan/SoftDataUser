@@ -82,8 +82,7 @@ listOfAccount:'SoftDataAPI/get-accounts-by-company',
 addEditAccountMaster:'SoftDataAPI/add-edit-account-master',
 getDataForEditAccount:'SoftDataAPI/get-account-by-id',
 deleteAccountMaster:'SoftDataAPI/delete-account-by-id',
-checkAccountExists:
-'SoftDataAPI/check-account-exists',
+checkAccountExists:'SoftDataAPI/check-account-exists',
  addEditCity:'SoftDataAPI/add-edit-city',
 getAllCity:'SoftDataAPI/get-city-details',
 
@@ -145,17 +144,42 @@ deleteNarration:'SoftDataAPI/delete-narration',
  salePurchaseLadgerAccountBase:'SoftDataAPI/get-account-ledger',
 
 
+ getDabitNoteHeading:'SoftDataAPI/dabit-sale-heading-by-company',
+ addEditDabitNoteHeading:'SoftDataAPI/dabit-note-sale-heading',
+ getDabitNoteHeadingById:'SoftDataAPI/dabit-by-id',
+ deleteDabitNoteHeading:'SoftDataAPI/dabit-sale-headind-delete',
 
+
+
+nextToDabitNoteHeading:'SoftDataAPI/get-next-dabit-note-no',
  addEditDabitNote:'SoftDataAPI/add-edit-DabitNoteSale',
  dabitNoteaByCompanyId:'SoftDataAPI/dabit-notes',
  dabitNoteById:'SoftDataAPI/get-DabitNote-by-id',
  deleteDabitNoteById:'SoftDataAPI/deleteDabiteNot',
 
 
+
+
+ deleteCreditHeading:'SoftDataAPI/credit-purchae-headind-delete',
+ addCreditNoteHeading:'SoftDataAPI/credit-note-purchase-heading',
+ getCreditNoteHeadigByCompanyId:'SoftDataAPI/credit-note-purchase-heading-by-company',
+ getCreditNoteById:'SoftDataAPI/creditNote-by-id',
+
+ nextToCreditNoteHeading:'SoftDataAPI/get-next-credit-note-no',
+
  addEditCraditNote:'SoftDataAPI/add-edit-cradit-note-purchase',
  getCraditNoteByCompanyId:'SoftDataAPI/get-cradit-note-for-purchase-by-company-id',
  getCraditNoteById:'SoftDataAPI/get-CraditNoteForPurchase-by-id',
  deleteCraditNote:'SoftDataAPI/delete-CraditNoteForPurchase',
+
+
+
+getTypeOfJournalVoucheType:'SoftDataAPI/journalVoucherType',
+ getJouralVoucherByCompanyId:'SoftDataAPI/GetVoucherByCompanyId',
+ addEditJournalVoucher:'SoftDataAPI/add-edit-journal-voucher',
+ getJournalVoucherById:'SoftDataAPI/GetVoucherById',
+ deleteJournalVoucherById:'SoftDataAPI/DeleteVoucher'
+
 
 
 

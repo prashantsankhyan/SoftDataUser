@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { AddEditAccount } from './add-edit-account/add-edit-account';
 import { DeleteAccount } from './delete-account/delete-account';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-account-master',
@@ -30,11 +31,13 @@ selectedRowIndex = -1;
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+     this.titleService.setTitle('Account Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();

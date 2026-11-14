@@ -8,6 +8,7 @@ import { Router } from '@angular/router';
 import { ApiUrl } from '../../_core/apiUrl';
 import { AddEditHeadingMaster } from './add-edit-heading-master/add-edit-heading-master';
 import { DeleteHeading } from './delete-heading/delete-heading';
+import { Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-heading-master',
@@ -29,11 +30,13 @@ originalList: any[] = [];      // full data (backup)
     private api: AllApiService,
     private cdr: ChangeDetectorRef,
      private dialog: MatDialog,
-     private router:Router
+     private router:Router,
+     private titleService: Title
  
   ) {}
 
   ngOnInit(): void {
+    this.titleService.setTitle('Heading Master | SoftData');
     this.getLoggedUser();
     this.getPermissions();
     this.getAllData();
