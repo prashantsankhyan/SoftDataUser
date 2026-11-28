@@ -94,6 +94,7 @@ deleteTaxTable:'SoftDataAPI/delete-tax-table',
 
 
 addEditSale:'SoftDataAPI/add-edit-Sale',
+checkAlreadyExist:'SoftDataAPI/CheckSaleInvoiceNo',
 listOfSaleData:'SoftDataAPI/sale-invoices',
 invoiceNumberForSale:'SoftDataAPI/get-next-invoice-no',
 getSaleDataForUpdate:'SoftDataAPI/get-sale-invoice-by-id',
@@ -153,6 +154,7 @@ deleteNarration:'SoftDataAPI/delete-narration',
 
 nextToDabitNoteHeading:'SoftDataAPI/get-next-dabit-note-no',
  addEditDabitNote:'SoftDataAPI/add-edit-DabitNoteSale',
+ checkAlreadExistDabit:'SoftDataAPI/CheckDabitNoteNo',
  dabitNoteaByCompanyId:'SoftDataAPI/dabit-notes',
  dabitNoteById:'SoftDataAPI/get-DabitNote-by-id',
  deleteDabitNoteById:'SoftDataAPI/deleteDabiteNot',
@@ -168,6 +170,7 @@ nextToDabitNoteHeading:'SoftDataAPI/get-next-dabit-note-no',
  nextToCreditNoteHeading:'SoftDataAPI/get-next-credit-note-no',
 
  addEditCraditNote:'SoftDataAPI/add-edit-cradit-note-purchase',
+ checkAlreadyExitCredit:'SoftDataAPI/CheckCreditNoteForPurchaseNo',
  getCraditNoteByCompanyId:'SoftDataAPI/get-cradit-note-for-purchase-by-company-id',
  getCraditNoteById:'SoftDataAPI/get-CraditNoteForPurchase-by-id',
  deleteCraditNote:'SoftDataAPI/delete-CraditNoteForPurchase',

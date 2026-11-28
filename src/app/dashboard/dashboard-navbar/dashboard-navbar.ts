@@ -43,7 +43,7 @@ private currentTabLockId: string | null = null;
   ngOnInit(){
     this.userName = sessionStorage.getItem('UserName')
     this.getNameOfTeam();
-    this.startVoucherHeartbeat();
+    
   }
  
  toggleDropdown() {
@@ -108,118 +108,7 @@ toggleDropdownAnothrMenu() {
 
 
 
-openPageInNewTab(route: string): void {
 
-  const tabKey = 'opened_' + route.replace(/\//g, '_');
-
-  // Check existing lock
-  const existing = localStorage.getItem(tabKey);
-
-  if (existing) {
-
-    try {
-      const lock = JSON.parse(existing);
-
-      // Remove stale lock (30 seconds without heartbeat)
-      if (Date.now() - lock.lastSeen > 30000) {
-        localStorage.removeItem(tabKey);
-      } else {
-        alert('This page is already open in another tab.');
-        return;
-      }
-
-    } catch {
-      localStorage.removeItem(tabKey);
-    }
-  }
-
-  const tabId = Date.now().toString() +
-    Math.random().toString(36).substring(2);
-
-  // Set initial lock
-  localStorage.setItem(tabKey, JSON.stringify({
-    id: tabId,
-    lastSeen: Date.now()
-  }));
-
-  const url = window.location.origin +
-    '/#/' + route + '?tabLockId=' + tabId;
-
-  const newTab = window.open(url, '_blank');
-
-  if (!newTab) {
-    localStorage.removeItem(tabKey);
-    alert('Please allow pop-ups in your browser.');
-    return;
-  }
-
-  // Monitor closing
-  const checkTab = window.setInterval(() => {
-
-    if (newTab.closed) {
-
-      const current = localStorage.getItem(tabKey);
-
-      if (current) {
-        try {
-          if (JSON.parse(current).id === tabId) {
-            localStorage.removeItem(tabKey);
-          }
-        } catch {
-          localStorage.removeItem(tabKey);
-        }
-      }
-
-      window.clearInterval(checkTab);
-    }
-
-  }, 1000);
-}
-
-
-// Start heartbeat in the newly opened voucher tab
-startVoucherHeartbeat(): void {
-
-  const params = this.router.parseUrl(this.router.url).queryParams;
-
-  const tabId = params['tabLockId'];
-
-  if (!tabId) return;
-
-  const route = this.router.url.split('?')[0].replace(/^\/+/, '');
-
-  const tabKey = 'opened_' + route.replace(/\//g, '_');
-
-  this.currentTabLockKey = tabKey;
-  this.currentTabLockId = tabId;
-
-  const updateHeartbeat = () => {
-
-    const current = localStorage.getItem(tabKey);
-
-    if (!current) return;
-
-    try {
-      const lock = JSON.parse(current);
-
-      if (lock.id === tabId) {
-        localStorage.setItem(tabKey, JSON.stringify({
-          id: tabId,
-          lastSeen: Date.now()
-        }));
-      }
-
-    } catch {
-      console.error('Invalid voucher tab lock');
-    }
-  };
-
-  updateHeartbeat();
-
-  this.tabHeartbeat = window.setInterval(() => {
-    updateHeartbeat();
-  }, 5000);
-}
 
 
 // Release lock when voucher tab closes

@@ -113,12 +113,12 @@
               </button>
             </td>
             <td>{{row.accountName}}</td>
-              <td>{{row.typeOfPurchase}}</td>
+              <td>{{row.typeOfSale}}</td>
 
             
 
             <td class="btn-light" >{{ row.invoiceNo || '-' }}</td>
-            <td>{{ row.invoiceDate | date:'MM-dd-yyyy' }}</td>
+            <td>{{ row.invoiceDate | date:'dd-MM-yyyy' }}</td>
            
             <td class="text-end fw-bold">
               <!-- {{ row.subTotal | number:'1.2-2' }} <br/> -->

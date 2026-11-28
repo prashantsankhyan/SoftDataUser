@@ -250,9 +250,9 @@ openSelectedAccount() {
 ====================================================== */
 
 goToPdf(data: any) {
-  this.router.navigate(
-    ['/dashboard/sale/salePdf', data.saleInvoiceId]
-  );
+  // this.router.navigate(
+  //   ['/dashboard/sale/salePdf', data.creditNoteForPurchaseId]
+  // );
 }
 
 /* ======================================================

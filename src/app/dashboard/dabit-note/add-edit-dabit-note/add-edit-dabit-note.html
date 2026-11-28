@@ -38,7 +38,7 @@
     <div class="row">
 
       <div class="col-md-2">
-        <label class="form-label">Invoice Heading</label>
+        <label class="form-label">Debit Heading</label>
             <mat-form-field appearance="outline" class="w-100 city-field" >
   <mat-select
    #invoiceHeading
@@ -68,19 +68,30 @@
           </select> -->
             <small class="text-danger"
             *ngIf="addEditForm.get('invoiceHeadingInt')?.invalid && (submit || addEditForm.get('invoiceHeadingInt')?.touched)">
-            Invoice Heading required
+            debit Heading required
           </small>
       </div>
 
        <div class="col-md-2">
-        <label class="form-label">Invoice No</label>
+        <label class="form-label"> Debit  No</label>
       
        <input #invoiceNoInput type="text" class="form-control format" formControlName="invoiceNo" 
-     [readonly]="headingPermission == '1'"
-  (keydown.enter)="moveToInvoiceDate($event)" />
+    
+   (input)="onInvoiceNoChange()"
+    (keydown)="onInvoiceNoKeydown($event)"
+    (blur)="checkInvoiceDuplicateOnBlur()"
+    tabindex="-1"  />
+       <div
+    class="text-danger mt-1"
+    *ngIf="
+      addEditForm.get('invoiceNo')?.hasError('duplicate')
+    "
+  >
+    Invoice No already exists .
+  </div>
       </div>
         <div class="col-md-2">
-        <label class="form-label">Invoice Date</label>
+        <label class="form-label">Debit Date</label>
        <input #invoiceDateInput type="text" class="form-control format" formControlName="invoiceDate" (blur)="formatDateInput($event)"   />
       </div>
 
@@ -249,7 +260,7 @@
 
     </div>
 
-<div class="row  compact-details" *ngIf="screenConfig?.showMoreDetailsSale">
+<div class="row  compact-details" *ngIf="screenConfig?.showMoreDetailsPurchase">
   
   
  
@@ -399,28 +410,28 @@
       <thead>
         <tr>
           <th class="sticky-col item-column">Item</th>
-<th style="width: 90px;" *ngIf="screenConfig?.hsnSale">HSN</th>
-    <th >Remarks</th>
-          <th *ngIf="screenConfig?.barcodeSale">Barcode</th>
+<th style="width: 90px;" *ngIf="screenConfig?.hsnPurchase">HSN</th>
+    <th style="width: 300px;">Remarks</th>
+          <th *ngIf="screenConfig?.barcodePurchase">Barcode</th>
           <!-- <th *ngIf="screenConfig?.remarksSale">Remarks</th> -->
        
           
-          <th *ngIf="screenConfig?.artSale">Art</th>
-          <th *ngIf="screenConfig?.sizeSale">Size</th>
-          <th *ngIf="screenConfig?.colorSale">Color</th>
-          <th *ngIf="screenConfig?.pack1Sale">Pack1</th>
-          <th *ngIf="screenConfig?.pack2Sale">Pack2</th>
+          <th *ngIf="screenConfig?.artPurchase">Art</th>
+          <th *ngIf="screenConfig?.sizePurchase">Size</th>
+          <th *ngIf="screenConfig?.colorPurchase">Color</th>
+          <th *ngIf="screenConfig?.pack1Purchase">Pack1</th>
+          <th *ngIf="screenConfig?.pack2Purchase">Pack2</th>
 
           <th style="width: 90px;">Qty</th>
           <th style="width: 70px;">Unit</th>
           <th style="width: 130px;">Rate</th>
 
-          <th style="width: 130px;" *ngIf="screenConfig?.mRateSale">M.Rate</th>
-          <th  style="width: 90px;"*ngIf="screenConfig?.discPercentSale">Disc %</th>
-          <th style="width: 120px;" *ngIf="screenConfig?.discountSale">Disc Amt</th>
+          <th style="width: 130px;" *ngIf="screenConfig?.mRatePurchase">M.Rate</th>
+          <th  style="width: 90px;"*ngIf="screenConfig?.discPercentPurchase">Disc %</th>
+          <th style="width: 120px;" *ngIf="screenConfig?.discountPurchase">Disc Amt</th>
 
           <th style="width: 130px;">Taxable Amt</th>
-          <th class="item-column2">Account</th>
+          <th style="width: 200px;">Account</th>
           <th class="action-column">+</th>
           <th class="action-column">-</th>
         </tr>
@@ -601,7 +612,7 @@
   Item is required
 </small>
           </td>
-           <td *ngIf="screenConfig?.hsnSale" >
+           <td *ngIf="screenConfig?.hsnPurchase" >
             <input type="text"
                    class="form-control compact-input"
                    formControlName="hsn"  (keydown)="onRemarksLeftArrow($event, i)"   (keydown.shift)="removeRowAndFocus(i)"
@@ -635,7 +646,7 @@
           </td>
 
           <!-- DYNAMIC FIELDS -->
-          <td *ngIf="screenConfig?.barcodeSale">
+          <td *ngIf="screenConfig?.barcodePurchase">
             <input type="text"
                    class="form-control compact-input"
                    formControlName="barcode"(keydown.shift)="removeRowAndFocus(i)" >
@@ -645,31 +656,31 @@
 
          
 
-          <td *ngIf="screenConfig?.artSale">
+          <td *ngIf="screenConfig?.artPurchase">
             <input type="text"
                    class="form-control compact-input"
                    formControlName="artNo"(keydown.shift)="removeRowAndFocus(i)">
           </td>
 
-          <td *ngIf="screenConfig?.sizeSale">
+          <td *ngIf="screenConfig?.sizePurchase">
             <input type="text"
                    class="form-control compact-input"
                    formControlName="size">
           </td>
 
-          <td *ngIf="screenConfig?.colorSale">
+          <td *ngIf="screenConfig?.colorPurchase">
             <input type="text"
                    class="form-control compact-input"
                    formControlName="color">
           </td>
 
-          <td *ngIf="screenConfig?.pack1Sale">
+          <td *ngIf="screenConfig?.pack1Purchase">
             <input type="text"
                    class="form-control compact-input"
                    formControlName="pack1">
           </td>
 
-          <td *ngIf="screenConfig?.pack2Sale">
+          <td *ngIf="screenConfig?.pack2Purchase">
             <input type="text"
                    class="form-control compact-input"
                    formControlName="pack2">
@@ -706,13 +717,13 @@
                    >
           </td>
 
-          <td *ngIf="screenConfig?.mRateSale">
+          <td *ngIf="screenConfig?.mRatePurchase">
             <input type="number"
                    class="form-control compact-input text-end"
                    formControlName="mRate">
           </td>
 
-          <td *ngIf="screenConfig?.discPercentSale">
+          <td *ngIf="screenConfig?.discPercentPurchase">
             <input type="number"
                    class="form-control compact-input text-end"
                    formControlName="discPer"
@@ -720,7 +731,7 @@
     (blur)="onNumberBlur(i, 'discPer')">
           </td>
 
-          <td *ngIf="screenConfig?.discountSale">
+          <td *ngIf="screenConfig?.discountPurchase">
             <input type="number"
                    class="form-control compact-input text-end"
                    formControlName="discAmt"
@@ -750,6 +761,7 @@
 
     <mat-select
       #taxSelect
+      [panelWidth]="'290px'"
       formControlName="taxableValueId"
       (openedChange)="onOpened('tax', $event)"
       (selectionChange)="onTaxChange(i)"
@@ -829,21 +841,21 @@
     <tr>
       <td class="col-item"></td>
 
-      <td *ngIf="screenConfig?.barcodeSale"></td>
+      <td *ngIf="screenConfig?.barcodePurchase"></td>
 
-      <td *ngIf="screenConfig?.remarksSale"></td>
+      <td *ngIf="screenConfig?.remarksPurchase"></td>
 
-      <td *ngIf="screenConfig?.hsnSale" class="col-small"></td>
+      <td *ngIf="screenConfig?.hsnPurchase" class="col-small"></td>
 
-      <td *ngIf="screenConfig?.artSale"></td>
+      <td *ngIf="screenConfig?.artPurchase"></td>
 
-      <td *ngIf="screenConfig?.sizeSale"></td>
+      <td *ngIf="screenConfig?.sizePurchase"></td>
 
-      <td *ngIf="screenConfig?.colorSale"></td>
+      <td *ngIf="screenConfig?.colorPurchase"></td>
 
-      <td *ngIf="screenConfig?.pack1Sale"></td>
+      <td *ngIf="screenConfig?.pack1Purchase"></td>
 
-      <td *ngIf="screenConfig?.pack2Sale"></td>
+      <td *ngIf="screenConfig?.pack2Purchase"></td>
 
       <td style="text-align: right; font-weight: bold;">
         {{ totalQty }}
@@ -853,11 +865,11 @@
 
       <td></td>
 
-      <td *ngIf="screenConfig?.mRateSale"></td>
+      <td *ngIf="screenConfig?.mRatePurchase"></td>
 
-      <td *ngIf="screenConfig?.discPercentSale"></td>
+      <td *ngIf="screenConfig?.discPercentPurchase"></td>
 
-      <td *ngIf="screenConfig?.discountSale"></td>
+      <td *ngIf="screenConfig?.discountPurchase"></td>
 
       <td style="text-align: right; font-weight: bold;">
         {{ totalAmount }}

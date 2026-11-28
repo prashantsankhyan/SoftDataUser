@@ -78,11 +78,11 @@
                          <a class="collapse-item" routerLink="./categoryMaster" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Category Master</a>
                       <a class="collapse-item"routerLink="./transportMaster" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Transport Master</a>
                        <a class="collapse-item" routerLink='./headingMaster' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading Master</a>
-                       <a class="collapse-item" routerLink='./dNoteHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Dabid Note Heading</a>
+                       <a class="collapse-item" routerLink='./dNoteHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Debit Note Heading</a>
                        <a class="collapse-item" routerLink='./cNoteHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Credit Note Heading</a>
                        <a class="collapse-item"routerLink="./gstVat" routerLinkActive="active" style="font-family: system-ui;font-weight:500">GST VAT Master</a>
                        <a class="collapse-item" routerLink='./saleHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading For Sale</a>
-                                              <a class="collapse-item" routerLink='./purchaseHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading For Purchase</a>
+                     <a class="collapse-item" routerLink='./purchaseHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading For Purchase</a>
                         <a class="collapse-item" routerLink='./screen' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Configration</a>
                         <a class="collapse-item" routerLink='./narration' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Narration Master</a>
                      
@@ -109,8 +109,12 @@
                   <div class="bg-white  collapse-inner rounded" style="margin-top: -10px;">
                      <a class="collapse-item" routerLink="./sale" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Sale </a>
                       <a class="collapse-item" routerLink="./purchaseMaster" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Purchase </a>
+                         <a class="collapse-item" routerLink='./dabitNote' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Debit Note</a>
+                     <a class="collapse-item" routerLink="./creditNote" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Credit Note </a>
+                      <a class="collapse-item" routerLink="./journalVoucher" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Journal Voucher </a>
+                                            <a class="collapse-item" routerLink="./stockManagement" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Stock Management </a>
                        <a class="collapse-item"routerLink="./paymentReceipt"  routerLinkActive="active" style="font-family: system-ui;font-weight:500">Payment/Receipt Voucher </a>
-                         <a class="collapse-item" routerLink='./dabitNote' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Dabit Note</a>
+                      
                     
                   </div>
               </div>
@@ -170,23 +174,7 @@
                       <i class="fa fa-bars"></i>
                   </button>
 
-     <button
-  type="button"
-  routerLink="./accountMaster"
-  routerLinkActive="active-navbar"
-  class="navbar-btn ml-2"
->
-  Account Master
-</button>
-
-  <button
-  type="button"
-  routerLink="./itemMaster"
-  routerLinkActive="active-navbar"
-  class="navbar-btn ml-2"
->
-  Item
-</button>
+  
 
   
 
@@ -194,75 +182,19 @@
 
 
 
-  <button
-  type="button"
-  routerLink='./screen'
-  routerLinkActive="active-navbar"
-  class="navbar-btn ml-2"
->
-  Configration
-</button>
+
   
  
-<button
-  type="button"
-  class="navbar-btn ml-2"
-  [class.active-navbar]="router.url.startsWith('/dashboard/sale')"
-  (click)="openPageInNewTab('dashboard/sale')">
-  Sale
-</button>
-   <button
-  type="button"
-  [class.active-navbar]="router.url.startsWith('/dashboard/purchaseMaster')"
-  class="navbar-btn ml-2"
-  (click)="openPageInNewTab('dashboard/purchaseMaster')"
-  
->
-  Purchase
-</button>
 
-  <button
-  type="button"
-  [class.active-navbar]="router.url.startsWith('/dashboard/dabitNote')"
-  class="navbar-btn ml-2"
-  (click)="openPageInNewTab('dashboard/dabitNote')"
-  
->
-  Dabit Note
-</button>
+   
 
-  <button
-  type="button"
-  [class.active-navbar]="router.url.startsWith('/dashboard/creditNote')"
-  class="navbar-btn ml-2"
-  (click)="openPageInNewTab('dashboard/creditNote')"
->
-Credit Note
-</button>
-<button
-  type="button"
-  class="navbar-btn ml-2"
-  [class.active-navbar]="router.url.startsWith('/dashboard/journalVoucher')"
-  (click)="openPageInNewTab('dashboard/journalVoucher')">
-   Journal Voucher
-</button>
 
-  <button
-  type="button"
-  routerLink="./stockManagement"
-  routerLinkActive="active-navbar"
-  class="navbar-btn ml-2"
->
-  Stock Managemenet
-</button>
-   <button
-  type="button"
-  routerLink="./paymentReceipt"
-  routerLinkActive="active-navbar"
-  class="navbar-btn ml-2"
->
-  Payment/Receipt Voucher
-</button>
+
+ 
+
+
+
+
 
                   <!-- Topbar Navbar -->
                  

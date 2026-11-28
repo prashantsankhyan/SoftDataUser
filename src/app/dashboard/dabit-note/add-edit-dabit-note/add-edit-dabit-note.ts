@@ -122,6 +122,37 @@ onKeyDown(event: KeyboardEvent) {
   }
 }
   
+// focusNextRegd(select: MatSelect) {
+
+//   requestAnimationFrame(() => {
+//     requestAnimationFrame(() => {
+
+//       const current = select._elementRef.nativeElement;
+//       const form = current.closest('form');
+//       if (!form) return;
+
+//       const elements = Array.from(
+//         form.querySelectorAll(`
+//           input:not([disabled]),
+//           textarea:not([disabled]),
+//           select:not([disabled]),
+//           .mat-mdc-select,
+//           button:not([disabled])
+//         `)
+//       ).filter((el: any) =>
+//         el.offsetParent !== null &&
+//         !el.hasAttribute('readonly')
+//       ) as HTMLElement[];
+
+//       const index = elements.indexOf(current);
+
+//       if (index > -1 && index < elements.length - 1) {
+//         elements[index + 1].focus();
+//       }
+
+//     });
+//   });
+// }
 focusNextRegd(select: MatSelect) {
 
   requestAnimationFrame(() => {
@@ -141,7 +172,8 @@ focusNextRegd(select: MatSelect) {
         `)
       ).filter((el: any) =>
         el.offsetParent !== null &&
-        !el.hasAttribute('readonly')
+        !el.hasAttribute('readonly') &&
+        el.getAttribute('tabindex') !== '-1'
       ) as HTMLElement[];
 
       const index = elements.indexOf(current);
@@ -220,7 +252,7 @@ advanceInput!: ElementRef<HTMLInputElement>;
   isEditing = false;
   alertMessage =''
   addEditForm!:FormGroup;
-  categoryId:any;
+  dabitNoteId:any;
   successMessage = '';
   errorMessage = '';
   messageSuccess = true;
@@ -267,6 +299,9 @@ private itemEnterNavigation = false;
 whatsappNumber: string = '';
 originalInvoiceHeadingId: number | null = null;
 originalInvoiceNo: string = '';
+isInvoiceExists = false;
+private invoiceDuplicateChecking = false;
+private lastCheckedInvoiceNo = '';
   constructor(@Inject(MAT_DIALOG_DATA) public data:any,private fb: FormBuilder,
   private titleCase: TitleCasePipe ,private http:AllApiService,
   private cRouter:ActivatedRoute,
@@ -283,8 +318,8 @@ originalInvoiceNo: string = '';
     this.data;
     
     
-      this.categoryId = Number(this.data?.dabitNoteId) || 0;
-      this.isEditing = this.categoryId > 0;
+      this.dabitNoteId = Number(this.data?.dabitNoteId) || 0;
+      this.isEditing = this.dabitNoteId > 0;
    
  
     this.makeForm();
@@ -292,7 +327,7 @@ originalInvoiceNo: string = '';
   this.loadInitialData(); // 🔥 SINGLE ENTRY POINT
 this.getInvoiceHeading();
   
-    if(this.categoryId) { 
+    if(this.dabitNoteId) { 
       
       //  this.updateData() ;
       
@@ -1147,7 +1182,7 @@ loadInitialData(): void {
   ])
   .then(() => {
 
-    if (this.categoryId) {
+    if (this.dabitNoteId) {
 
       // ✅ EDIT MODE
       this.updateData();
@@ -1676,7 +1711,7 @@ getTabIndexBasedOnValue1(): number {
     .subscribe((res: any) => {
       if (res?.success && res?.data?.length) {
         this.screenConfig = res.data[0]; // 👈 important
-        this.applySaleScreenConfig();
+        this.applyPurchaseScreenConfig();
       }
 
       this.cdr.detectChanges();
@@ -1704,58 +1739,120 @@ getTabIndexBasedOnValue1(): number {
 //   });
 // }
 
-applySaleScreenConfig(): void {
+// applySaleScreenConfig(): void {
 
-  const cfg = this.screenConfig;
+//   const cfg = this.screenConfig;
 
-  // ==========================================
-  // SALE INVOICE DETAIL ROW SETTINGS
-  // ==========================================
+//   // ==========================================
+//   // SALE INVOICE DETAIL ROW SETTINGS
+//   // ==========================================
 
-  this.dabitNoteSaleDetails.controls.forEach(row => {
+//   this.dabitNoteSaleDetails.controls.forEach(row => {
 
-    this.toggle(row, 'barcode', cfg?.barcodeSale);
+//     this.toggle(row, 'barcode', cfg?.barcodeSale);
 
-    this.toggle(row, 'hsn', cfg?.hsnSale);
+//     this.toggle(row, 'hsn', cfg?.hsnSale);
 
-    this.toggle(row, 'mRate', cfg?.mRateSale);
+//     this.toggle(row, 'mRate', cfg?.mRateSale);
 
-    this.toggle(row, 'discPer', cfg?.discPercentSale);
+//     this.toggle(row, 'discPer', cfg?.discPercentSale);
 
-    this.toggle(row, 'discAmt', cfg?.discountSale);
+//     this.toggle(row, 'discAmt', cfg?.discountSale);
 
-    // this.toggle(row, 'remarks', cfg?.remarksSale);
+//     // this.toggle(row, 'remarks', cfg?.remarksSale);
 
-    this.toggle(
-      row,
-      'showMoreDetailsSale',
-      cfg?.showMoreDetailsSale
-    );
+//     this.toggle(
+//       row,
+//       'showMoreDetailsSale',
+//       cfg?.showMoreDetailsSale
+//     );
 
-    this.toggle(row, 'art', cfg?.artSale);
+//     this.toggle(row, 'art', cfg?.artSale);
 
-    this.toggle(row, 'size', cfg?.sizeSale);
+//     this.toggle(row, 'size', cfg?.sizeSale);
 
-    this.toggle(row, 'color', cfg?.colorSale);
+//     this.toggle(row, 'color', cfg?.colorSale);
 
-    this.toggle(row, 'pack1', cfg?.pack1Sale);
+//     this.toggle(row, 'pack1', cfg?.pack1Sale);
 
-    this.toggle(row, 'pack2', cfg?.pack2Sale);
+//     this.toggle(row, 'pack2', cfg?.pack2Sale);
 
-  });
+//   });
 
 
-  // ==========================================
-  // BILL DETAILS
-  // These controls belong to addEditForm
-  // ==========================================
+//   // ==========================================
+//   // BILL DETAILS
+//   // These controls belong to addEditForm
+//   // ==========================================
+
+//   const billControls = [
+//     'billNo',
+//     'billDate',
+//     'billAmount',
+//     'billTaxAmount',
+//     'billFreight',
+//     'advance'
+//   ];
+
+//   billControls.forEach(controlName => {
+
+//     const control = this.addEditForm.get(controlName);
+
+//     if (!control) {
+//       return;
+//     }
+
+//     if (cfg?.billDetailsSale === false) {
+
+//       // FALSE → DISABLE
+//       control.disable({ emitEvent: false });
+
+//     } else {
+
+//       // TRUE → ENABLE
+//       control.enable({ emitEvent: false });
+
+//     }
+
+//   });
+// }
+applyPurchaseScreenConfig() {
+const cfg = this.screenConfig;
+
+this.dabitNoteSaleDetails.controls.forEach(row => {
+
+
+this.toggle(row, 'barcode', cfg?.barcodePurchase);
+
+this.toggle(row, 'hsn', cfg?.hsnPurchase);
+
+this.toggle(row, 'mRate', cfg?.mRatePurchase);
+
+this.toggle(row, 'discPer', cfg?.discPercentPurchase);
+
+this.toggle(row, 'discAmt', cfg?.discountPurchase);
+
+// this.toggle(row, 'remarks', cfg?.remarksPurchase);
+
+this.toggle(row, 'artNo', cfg?.artPurchase);
+
+this.toggle(row, 'size', cfg?.sizePurchase);
+
+this.toggle(row, 'color', cfg?.colorPurchase);
+
+this.toggle(row, 'pack1', cfg?.pack1Purchase);
+
+this.toggle(row, 'pack2', cfg?.pack2Purchase);
+
+
+});
 
   const billControls = [
     'billNo',
     'billDate',
     'billAmount',
-    'billTaxAmount',
-    'billFreight',
+    'taxAmount',
+    'freightAmount',
     'advance'
   ];
 
@@ -1767,7 +1864,7 @@ applySaleScreenConfig(): void {
       return;
     }
 
-    if (cfg?.billDetailsSale === false) {
+    if (cfg?.billDetailsPurchase === false) {
 
       // FALSE → DISABLE
       control.disable({ emitEvent: false });
@@ -2411,7 +2508,7 @@ updateData(): void {
 
 
   this.http
-    .getAllDataIdSale(ApiUrl.dabitNoteById, this.categoryId)
+    .getAllDataIdSale(ApiUrl.dabitNoteById, this.dabitNoteId)
     .subscribe((d: any) => {
 
       console.log('API DATA:', d);
@@ -4460,21 +4557,259 @@ clearZero(controlName: string): void {
 //   }
 // }
 
-private formatDateForApi(value: any): string | null {
+// private formatDateForApi(value: any): string | null {
+//   if (!value) {
+//     return null;
+//   }
+
+//   const date = value instanceof Date
+//     ? value
+//     : new Date(value);
+
+//   if (isNaN(date.getTime())) {
+//     return null;
+//   }
+
+//   return date.toISOString();
+// }
+formatDateForApi(value: any): string | null {
   if (!value) {
     return null;
   }
 
-  const date = value instanceof Date
-    ? value
-    : new Date(value);
+  // If already Date object
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, '0');
+    const day = String(value.getDate()).padStart(2, '0');
 
-  if (isNaN(date.getTime())) {
-    return null;
+    return `${year}-${month}-${day}`;
   }
 
-  return date.toISOString();
+  const str = String(value).trim();
+
+  // yyyy-MM-dd
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    return str;
+  }
+
+  // dd-MM-yyyy
+  if (/^\d{2}-\d{2}-\d{4}$/.test(str)) {
+    const [day, month, year] = str.split('-');
+    return `${year}-${month}-${day}`;
+  }
+
+  // dd/MM/yyyy
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+    const [day, month, year] = str.split('/');
+    return `${year}-${month}-${day}`;
+  }
+
+  return null;
 }
+
+
+
+
+checkInvoiceDuplicateOnBlur(): void {
+
+  const control = this.addEditForm.get('invoiceNo');
+
+  if (!control) return;
+
+  // Normalize invoice number
+  const value = (control.value || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  control.setValue(value, { emitEvent: false });
+
+  // Empty invoice number
+  if (!value) {
+
+    this.isInvoiceExists = false;
+
+    const errors = { ...(control.errors || {}) };
+    delete errors['duplicate'];
+
+    control.setErrors(
+      Object.keys(errors).length ? errors : null
+    );
+
+    return;
+  }
+
+  // Prevent duplicate API calls
+  if (this.invoiceDuplicateChecking) {
+    return;
+  }
+
+  this.invoiceDuplicateChecking = true;
+
+  this.http.getAllDataByThreId(
+    ApiUrl.checkAlreadExistDabit,
+    this.companyId,
+    encodeURIComponent(value),
+    this.dabitNoteId || 0
+  ).subscribe({
+
+    next: (res: any) => {
+
+      this.isInvoiceExists = res?.isExists === true;
+
+      if (this.isInvoiceExists) {
+
+        // Add duplicate error
+        const errors = {
+          ...(control.errors || {}),
+          duplicate: true
+        };
+
+        control.setErrors(errors);
+        control.markAsTouched();
+        control.markAsDirty();
+
+        // Keep cursor in Invoice No
+        setTimeout(() => {
+          this.invoiceNoInput?.nativeElement.focus();
+          this.invoiceNoInput?.nativeElement.select();
+        }, 0);
+
+      } else {
+
+        // Remove ONLY duplicate error
+        const errors = { ...(control.errors || {}) };
+
+        delete errors['duplicate'];
+
+        control.setErrors(
+          Object.keys(errors).length ? errors : null
+        );
+      }
+
+      this.invoiceDuplicateChecking = false;
+    },
+
+    error: (err: any) => {
+
+      console.error(
+        'Invoice duplicate check failed:',
+        err
+      );
+
+      this.invoiceDuplicateChecking = false;
+    }
+
+  });
+}
+onInvoiceNoChange(): void {
+
+  const control = this.addEditForm.get('invoiceNo');
+
+  if (!control) return;
+
+  const value = (control.value || '').trim();
+
+  // Reset previous duplicate status
+  if (value !== this.lastCheckedInvoiceNo) {
+
+    this.isInvoiceExists = false;
+
+    const errors = { ...(control.errors || {}) };
+    delete errors['duplicate'];
+
+    control.setErrors(
+      Object.keys(errors).length ? errors : null
+    );
+  }
+}
+onInvoiceNoKeydown(event: KeyboardEvent): void {
+
+  if (event.key !== 'Enter' && event.key !== 'Tab') {
+    return;
+  }
+
+  event.preventDefault();
+
+  const control = this.addEditForm.get('invoiceNo');
+
+  if (!control || this.invoiceDuplicateChecking) return;
+
+  const value = (control.value || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  control.setValue(value, { emitEvent: false });
+
+  if (!value) {
+    this.invoiceNoInput?.nativeElement.focus();
+    return;
+  }
+
+  // Check API every time Enter/Tab is pressed
+  this.invoiceDuplicateChecking = true;
+
+  this.http.getAllDataByThreId(
+    ApiUrl.checkAlreadyExist,
+    this.companyId,
+    encodeURIComponent(value),
+    this.dabitNoteId || 0
+  ).subscribe({
+
+    next: (res: any) => {
+
+      this.invoiceDuplicateChecking = false;
+
+      this.isInvoiceExists = res?.isExists === true;
+
+      this.lastCheckedInvoiceNo = value;
+
+      if (this.isInvoiceExists) {
+
+        control.setErrors({
+          ...(control.errors || {}),
+          duplicate: true
+        });
+
+        control.markAsTouched();
+        control.markAsDirty();
+
+        setTimeout(() => {
+          this.invoiceNoInput?.nativeElement.focus();
+          this.invoiceNoInput?.nativeElement.select();
+        }, 0);
+
+        return;
+      }
+
+      // Remove duplicate error
+      const errors = { ...(control.errors || {}) };
+
+      delete errors['duplicate'];
+
+      control.setErrors(
+        Object.keys(errors).length ? errors : null
+      );
+
+      // Valid invoice number -> Next field
+      setTimeout(() => {
+        this.invoiceDateInput?.nativeElement.focus();
+      }, 0);
+
+    },
+
+    error: (err: any) => {
+
+      this.invoiceDuplicateChecking = false;
+
+      console.error('Invoice duplicate check failed:', err);
+
+      this.invoiceNoInput?.nativeElement.focus();
+    }
+
+  });
+}
+
 submitFromButton(event: Event): void {
   event.preventDefault();
   event.stopPropagation();
@@ -4487,6 +4822,229 @@ submitFromButton(event: Event): void {
 }
 
 
+// onSubmit(): void {
+//   this.submit = true;
+
+//   // Prevent duplicate API calls
+//   if (this.isSaving) {
+//     return;
+//   }
+
+//   // Validate form details
+//   const details = this.dabitNoteSaleDetails;
+
+//   for (let i = 0; i < details.controls.length; i++) {
+//     const row = details.at(i) as FormGroup;
+
+//     const qty = Number(row.get('qty')?.value) || 0;
+//     const rowTotal = Number(row.get('rowTotal')?.value) || 0;
+
+//     if (qty === 0 && rowTotal === 0) {
+//       this.snackBar.open(
+//         `Row ${i + 1}: Qty and Row Total cannot both be 0.`,
+//         'Close',
+//         { duration: 4000 }
+//       );
+
+//       row.get('qty')?.markAsTouched();
+//       row.get('rowTotal')?.markAsTouched();
+//       return;
+//     }
+//   }
+
+//   // Validate required form controls
+//   if (this.addEditForm.invalid) {
+//     this.addEditForm.markAllAsTouched();
+
+//     this.snackBar.open(
+//       'Please fill all required fields.',
+//       'Close',
+//       { duration: 4000 }
+//     );
+
+//     return;
+//   }
+
+//   const formValue = this.addEditForm.getRawValue();
+
+//   // Determine whether this is a new record or an update
+//   const isEdit = Number(formValue.dabitNoteId) > 0;
+
+//   // Safely convert numeric values
+//   const toNumber = (value: any): number => {
+//     if (value === null || value === undefined || value === '') {
+//       return 0;
+//     }
+
+//     const parsed = Number(value);
+//     return Number.isFinite(parsed) ? parsed : 0;
+//   };
+
+//   // Convert empty nullable values to null where appropriate.
+//   // Do not convert every empty string automatically because some
+//   // backend string properties may expect an empty string.
+//   console.log('invoiceDate BEFORE:', formValue.invoiceDate);
+// console.log('invoiceDate AFTER:', this.formatDateForApi(formValue.invoiceDate));
+//   const payload = {
+//     ...formValue,
+
+//     dabitNoteId: toNumber(formValue.dabitNoteId),
+//     companyId: toNumber(formValue.companyId),
+//     shipTo: toNumber(formValue.shipTo),
+//     accountId: toNumber(formValue.accountId),
+//     invoiceHeadingInt: toNumber(formValue.invoiceHeadingInt),
+
+//   claimDate: this.formatDateForApi(formValue.claimDate),
+//   invoiceDate: this.formatDateForApi(formValue.invoiceDate),
+//   dueDate: this.formatDateForApi(formValue.dueDate),
+//   shipDate: this.formatDateForApi(formValue.shipDate),
+//   dated: this.formatDateForApi(formValue.dated),
+
+//     billAmount: toNumber(formValue.billAmount),
+//     billTaxAmount: toNumber(formValue.billTaxAmount),
+//     billFreight: String(formValue.billFreight ?? '0'),
+//     advance: toNumber(formValue.advance),
+
+//     subTotal: toNumber(formValue.subTotal),
+//     roundAndTotal: toNumber(formValue.roundAndTotal),
+//     taxableSale: toNumber(formValue.taxableSale),
+//     centralGst: toNumber(formValue.centralGst),
+//     localGst: toNumber(formValue.localGst),
+//     tcs: toNumber(formValue.tcs),
+//     swachBharat: toNumber(formValue.swachBharat),
+
+//     value: toNumber(formValue.value),
+//     otherCharge: toNumber(formValue.otherCharge),
+//     value1: toNumber(formValue.value1),
+//     otherCharge1: toNumber(formValue.otherCharge1),
+//     extraAmount: toNumber(formValue.extraAmount),
+// saleInvoiceId: Number(formValue.saleInvoiceId) || 0,
+
+//     dabitNoteSaleDetails: (formValue.dabitNoteSaleDetails || []).map(
+//       (row: any) => ({
+//         dabitNoteSaleDetailId: toNumber(row.dabitNoteSaleDetailId),
+//         dabitNoteId: toNumber(row.dabitNoteId || formValue.dabitNoteId),
+//         saleInvoiceDetailId: toNumber(row.saleInvoiceDetailId),
+//         saleInvoiceId: toNumber(row.saleInvoiceId),
+
+//         barcode: row.barcode ?? '',
+//         itemId: toNumber(row.itemId),
+//         remarks: row.remarks ?? '',
+//         hsn: row.hsn ?? '',
+//         artNo: row.artNo ?? '',
+//         size: row.size ?? '',
+//         color: row.color ?? '',
+//         pack1: row.pack1 ?? '',
+//         pack2: row.pack2 ?? '',
+
+//         qty: toNumber(row.qty),
+//         rate: toNumber(row.rate),
+//         mRate: toNumber(row.mRate),
+//         discPer: toNumber(row.discPer),
+//         discAmt: toNumber(row.discAmt),
+
+//         taxableValueId: toNumber(row.taxableValueId),
+//         accountId: toNumber(row.accountId || formValue.accountId),
+//         taxPercent: toNumber(row.taxPercent),
+
+//         rowTotal: toNumber(row.rowTotal),
+//         taxTableRowSubTotal: toNumber(row.taxTableRowSubTotal),
+
+//         unit: toNumber(row.unit),
+//         includedRate: toNumber(row.includedRate)
+//       })
+//     )
+//   };
+
+//   this.isSaving = true;
+
+//   // Debug the exact payload sent to the backend
+//   console.log('Dabit Note Payload:', payload);
+//   console.log(
+//     'Dabit Note Details:',
+//     JSON.stringify(payload.dabitNoteSaleDetails, null, 2)
+//   );
+
+//   this.http.addEditData(ApiUrl.addEditDabitNote, payload).subscribe({
+//     next: (res: any) => {
+//       this.isSaving = false;
+
+//       console.log('Save response:', res);
+
+//       // Check the API's success flag
+//       if (res?.success === false || res?.response === 0) {
+//         this.snackBar.open(
+//           res?.message || res?.errorMessage || 'Unable to save invoice.',
+//           'Close',
+//           { duration: 5000 }
+//         );
+//         return;
+//       }
+
+//       // Read the saved ID from the response
+//       const savedId =
+//         res?.dabitNoteId ??
+//         res?.DabitNoteId ??
+//         res?.data?.dabitNoteId ??
+//         res?.data?.DabitNoteId;
+
+//       if (savedId !== null && savedId !== undefined) {
+//         this.addEditForm.patchValue({
+//           dabitNoteId: savedId
+//         });
+//       }
+
+//       // Store the invoice number for a new record
+//       const headingId = formValue.invoiceHeadingInt;
+//       const invoiceNo = payload.invoiceNo;
+
+//       if (!isEdit && invoiceNo) {
+//         localStorage.setItem(
+//           `INV_${this.companyId}_${headingId}`,
+//           String(invoiceNo)
+//         );
+//       }
+
+//       this.snackBar.open(
+//         isEdit
+//           ? 'Invoice updated successfully'
+//           : 'Invoice saved successfully',
+//         'Close',
+//         { duration: 3000 }
+//       );
+
+//       this.addEditForm.markAsPristine();
+//       this.showAddNewOption = true;
+
+//       this.cdr.detectChanges();
+
+//       setTimeout(() => {
+//         this.addNewButton?.nativeElement?.focus();
+//       }, 100);
+//     },
+
+//     error: (err: any) => {
+//       this.isSaving = false;
+
+//       console.error('Save error:', err);
+//       console.error('API error body:', err?.error);
+
+//       const errorMessage =
+//         err?.error?.message ||
+//         err?.error?.errorMessage ||
+//         err?.message ||
+//         'Something went wrong while saving invoice.';
+
+//       this.snackBar.open(
+//         errorMessage,
+//         'Close',
+//         { duration: 5000 }
+//       );
+//     }
+//   });
+// }
+
+
 onSubmit(): void {
   this.submit = true;
 
@@ -4495,7 +5053,7 @@ onSubmit(): void {
     return;
   }
 
-  // Validate form details
+  // Validate detail rows
   const details = this.dabitNoteSaleDetails;
 
   for (let i = 0; i < details.controls.length; i++) {
@@ -4517,7 +5075,7 @@ onSubmit(): void {
     }
   }
 
-  // Validate required form controls
+  // Validate form
   if (this.addEditForm.invalid) {
     this.addEditForm.markAllAsTouched();
 
@@ -4532,10 +5090,9 @@ onSubmit(): void {
 
   const formValue = this.addEditForm.getRawValue();
 
-  // Determine whether this is a new record or an update
   const isEdit = Number(formValue.dabitNoteId) > 0;
 
-  // Safely convert numeric values
+  // Safe numeric conversion
   const toNumber = (value: any): number => {
     if (value === null || value === undefined || value === '') {
       return 0;
@@ -4545,9 +5102,6 @@ onSubmit(): void {
     return Number.isFinite(parsed) ? parsed : 0;
   };
 
-  // Convert empty nullable values to null where appropriate.
-  // Do not convert every empty string automatically because some
-  // backend string properties may expect an empty string.
   const payload = {
     ...formValue,
 
@@ -4557,11 +5111,11 @@ onSubmit(): void {
     accountId: toNumber(formValue.accountId),
     invoiceHeadingInt: toNumber(formValue.invoiceHeadingInt),
 
-  claimDate: this.formatDateForApi(formValue.claimDate),
-  invoiceDate: this.formatDateForApi(formValue.invoiceDate),
-  dueDate: this.formatDateForApi(formValue.dueDate),
-  shipDate: this.formatDateForApi(formValue.shipDate),
-  dated: this.formatDateForApi(formValue.dated),
+    claimDate: this.formatDateForApi(formValue.claimDate),
+    invoiceDate: this.formatDateForApi(formValue.invoiceDate),
+    dueDate: this.formatDateForApi(formValue.dueDate),
+    shipDate: this.formatDateForApi(formValue.shipDate),
+    dated: this.formatDateForApi(formValue.dated),
 
     billAmount: toNumber(formValue.billAmount),
     billTaxAmount: toNumber(formValue.billTaxAmount),
@@ -4581,7 +5135,8 @@ onSubmit(): void {
     value1: toNumber(formValue.value1),
     otherCharge1: toNumber(formValue.otherCharge1),
     extraAmount: toNumber(formValue.extraAmount),
-saleInvoiceId: Number(formValue.saleInvoiceId) || 0,
+
+    saleInvoiceId: toNumber(formValue.saleInvoiceId),
 
     dabitNoteSaleDetails: (formValue.dabitNoteSaleDetails || []).map(
       (row: any) => ({
@@ -4621,30 +5176,32 @@ saleInvoiceId: Number(formValue.saleInvoiceId) || 0,
 
   this.isSaving = true;
 
-  // Debug the exact payload sent to the backend
-  console.log('Dabit Note Payload:', payload);
-  console.log(
-    'Dabit Note Details:',
-    JSON.stringify(payload.dabitNoteSaleDetails, null, 2)
-  );
+  console.log('Debit Note Payload:', payload);
 
   this.http.addEditData(ApiUrl.addEditDabitNote, payload).subscribe({
+
     next: (res: any) => {
+
       this.isSaving = false;
 
-      console.log('Save response:', res);
+      console.log('Debit Note Save Response:', res);
 
-      // Check the API's success flag
-      if (res?.success === false || res?.response === 0) {
+      // IMPORTANT: Only success = 1 means saved successfully
+      if (Number(res?.success) !== 1) {
+
         this.snackBar.open(
-          res?.message || res?.errorMessage || 'Unable to save invoice.',
+          res?.message ||
+          res?.errorMessage ||
+          'Invoice could not be saved.',
           'Close',
           { duration: 5000 }
         );
+
+        this.cdr.detectChanges();
         return;
       }
 
-      // Read the saved ID from the response
+      // Get saved Debit Note ID
       const savedId =
         res?.dabitNoteId ??
         res?.DabitNoteId ??
@@ -4657,7 +5214,7 @@ saleInvoiceId: Number(formValue.saleInvoiceId) || 0,
         });
       }
 
-      // Store the invoice number for a new record
+      // Save invoice number only for a new record
       const headingId = formValue.invoiceHeadingInt;
       const invoiceNo = payload.invoiceNo;
 
@@ -4668,15 +5225,17 @@ saleInvoiceId: Number(formValue.saleInvoiceId) || 0,
         );
       }
 
+      // Success message only when API returns success = 1
       this.snackBar.open(
         isEdit
-          ? 'Invoice updated successfully'
-          : 'Invoice saved successfully',
+          ? 'Debit Note updated successfully.'
+          : 'Debit Note saved successfully.',
         'Close',
         { duration: 3000 }
       );
 
       this.addEditForm.markAsPristine();
+
       this.showAddNewOption = true;
 
       this.cdr.detectChanges();
@@ -4687,22 +5246,25 @@ saleInvoiceId: Number(formValue.saleInvoiceId) || 0,
     },
 
     error: (err: any) => {
+
       this.isSaving = false;
 
-      console.error('Save error:', err);
-      console.error('API error body:', err?.error);
+      console.error('Debit Note Save Error:', err);
+      console.error('API Error Body:', err?.error);
 
       const errorMessage =
         err?.error?.message ||
         err?.error?.errorMessage ||
         err?.message ||
-        'Something went wrong while saving invoice.';
+        'Something went wrong while saving Debit Note.';
 
       this.snackBar.open(
         errorMessage,
         'Close',
         { duration: 5000 }
       );
+
+      this.cdr.detectChanges();
     }
   });
 }
@@ -4764,7 +5326,7 @@ onAddNewKeyDown(event: KeyboardEvent): void {
 switchToAddMode() {
 this.isSaving = false;
   // Remove edit id
-  this.categoryId = 0;
+  this.dabitNoteId = 0;
   this.isEditing = false;
 
   // reset full form
@@ -4839,7 +5401,7 @@ this.isSaving = false;
 
   // set default values again
   this.addEditForm.patchValue({
-    saleInvoiceId: this.isEditing ? this.categoryId : 0,
+    saleInvoiceId: this.isEditing ? this.dabitNoteId : 0,
     model: 'SaleInvoice',
     companyId: this.companyId,
     shipTo: 0,
@@ -4924,7 +5486,7 @@ calculateRoundOff(value: number): number {
 
 
 get isEditMode(): boolean {
-  return !!this.categoryId && this.categoryId > 0;
+  return !!this.dabitNoteId && this.dabitNoteId > 0;
 }
 
 

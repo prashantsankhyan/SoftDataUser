@@ -274,7 +274,7 @@ onSubmit() {
     .subscribe({
       next: (res: any) => {
         const message = res?.message 
-          || (this.isEditMode ? 'Dabit Heading updated successfully' : 'Dabit Heading added successfully');
+          || (this.isEditMode ? 'Debit Heading updated successfully' : 'Debit Heading added successfully');
 
         this.snackBar.open(message, 'Close', { duration: 3000 });
 

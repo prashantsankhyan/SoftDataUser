@@ -125,6 +125,37 @@ onKeyDown(event: KeyboardEvent) {
   }
 }
   
+// focusNextRegd(select: MatSelect) {
+
+//   requestAnimationFrame(() => {
+//     requestAnimationFrame(() => {
+
+//       const current = select._elementRef.nativeElement;
+//       const form = current.closest('form');
+//       if (!form) return;
+
+//       const elements = Array.from(
+//         form.querySelectorAll(`
+//           input:not([disabled]),
+//           textarea:not([disabled]),
+//           select:not([disabled]),
+//           .mat-mdc-select,
+//           button:not([disabled])
+//         `)
+//       ).filter((el: any) =>
+//         el.offsetParent !== null &&
+//         !el.hasAttribute('readonly')
+//       ) as HTMLElement[];
+
+//       const index = elements.indexOf(current);
+
+//       if (index > -1 && index < elements.length - 1) {
+//         elements[index + 1].focus();
+//       }
+
+//     });
+//   });
+// }
 focusNextRegd(select: MatSelect) {
 
   requestAnimationFrame(() => {
@@ -144,7 +175,8 @@ focusNextRegd(select: MatSelect) {
         `)
       ).filter((el: any) =>
         el.offsetParent !== null &&
-        !el.hasAttribute('readonly')
+        !el.hasAttribute('readonly') &&
+        el.getAttribute('tabindex') !== '-1'
       ) as HTMLElement[];
 
       const index = elements.indexOf(current);
@@ -155,6 +187,16 @@ focusNextRegd(select: MatSelect) {
 
     });
   });
+}
+onInvoiceNoKeydown(event: KeyboardEvent) {
+
+  if (event.key === 'Enter' || event.key === 'Tab') {
+
+    event.preventDefault();
+
+    this.invoiceDateInput?.nativeElement.focus();
+
+  }
 }
 focusNext(event: KeyboardEvent, index: number) {
   if (event.key !== 'Enter') {
@@ -185,6 +227,8 @@ autocomplete!: MatAutocompleteTrigger;
 matSelects!: QueryList<MatSelect>;
 @ViewChildren('itemSelect') itemSelects!: QueryList<ElementRef>;
  @ViewChild('accountSelect') accountSelect!: MatSelect;
+   @ViewChild('invoiceNoInput')
+ invoiceNoInput!: ElementRef<HTMLInputElement>;
  
   @ViewChild('accountShipTo') accountShipTo!: ElementRef;
   @ViewChild('invoiceHeading') invoiceHeading!: ElementRef;
@@ -265,6 +309,8 @@ showAddNewOption = false;
 
 private itemArrowLeftBack = false;
 private itemEnterNavigation = false;
+originalInvoiceHeadingId: number | null = null;
+originalInvoiceNo: string = '';
   constructor(@Inject(MAT_DIALOG_DATA) public data:any,private fb: FormBuilder,private titleCase: TitleCasePipe ,private http:AllApiService,private cRouter:ActivatedRoute,
   private router: Router,private ngZone: NgZone,public dialog: MatDialog,
   private snackBar: MatSnackBar,
@@ -1192,36 +1238,78 @@ togglePopup() {
   });
 }
 
-onHeadingSelect(event: any) {
-  const headingId = event.target.value; // the selected ID
-   this.http.getAllDataId(ApiUrl.getSaleHeading,headingId)
-    .subscribe({
-      next: (res: any) => {
-        console.log('API RESPONSE:', res);
 
-        // Make sure the API call was successful and data exists
-        if (res?.success && res.data) {
-          const data = res.data; // extract actual group object
+onHeadingSelect(event: any): void {
 
-            this.headingPermission = data.permission; // store permission
-        console.log('Permission:', this.headingPermission);
-        }
+  // MatSelect selectionChange uses event.value
+  // Native select change uses event.target.value
+  const headingId = Number(event?.value ?? event?.target?.value);
 
-        this.showSpiner = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error(err);
-        this.showSpiner = false;
-        this.cdr.detectChanges();
-      }
-    });
- 
+  console.log('Selected Heading ID:', headingId);
+  console.log('Original Heading ID:', this.originalInvoiceHeadingId);
+  console.log('Original Invoice No:', this.originalInvoiceNo);
+  console.log('Edit Mode:', this.isEditMode);
+
   if (!headingId) return;
 
-  // Call your existing logic to get next invoice number
-  this.getNextInvoiceNumber(Number(headingId));
+  // Get Sale Heading Permission
+  this.http.getAllDataId(
+    ApiUrl.getSaleHeading,
+    headingId
+  ).subscribe({
+    next: (res: any) => {
+
+      console.log('Heading API Response:', res);
+
+      if (res?.success && res.data) {
+
+        this.headingPermission = res.data.permission;
+
+        console.log('Permission:', this.headingPermission);
+
+        // Permission 2 = Manual Invoice Number
+        if (String(this.headingPermission) === '2') {
+          setTimeout(() => {
+            this.invoiceNoInput?.nativeElement.focus();
+          }, 100);
+        }
+      }
+
+      this.showSpiner = false;
+      this.cdr.detectChanges();
+    },
+
+    error: (err: any) => {
+
+      console.error('Heading API Error:', err);
+
+      this.showSpiner = false;
+      this.cdr.detectChanges();
+    }
+  });
+
+  // Edit Mode + Same Heading ID
+  if (
+    this.isEditMode &&
+    headingId === Number(this.originalInvoiceHeadingId)
+  ) {
+
+    this.addEditForm.patchValue({
+      invoiceNo: this.originalInvoiceNo
+    }, { emitEvent: false });
+
+    console.log(
+      'Original Invoice No Restored:',
+      this.originalInvoiceNo
+    );
+
+    return;
+  }
+
+  // Add Mode OR Edit Mode with Changed Heading
+  this.getNextInvoiceNumber(headingId);
 }
+
 
 
 
@@ -2312,7 +2400,12 @@ updateData(): void {
       }
 
       console.log('PARSED DATA:', d);
+         this.originalInvoiceHeadingId = Number(d.InvoiceHeadingInt);
 
+   this.originalInvoiceNo = d.InvoiceNo?.toString() || '';
+
+console.log('Original Heading ID:', this.originalInvoiceHeadingId);
+console.log('Original Invoice No:', this.originalInvoiceNo);
       /* ===== PATCH HEADER ===== */
       this.addEditForm.patchValue({
         saleInvoiceId: d.SaleInvoiceId,

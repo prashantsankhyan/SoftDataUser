@@ -144,7 +144,8 @@ focusNextRegd(select: MatSelect) {
         `)
       ).filter((el: any) =>
         el.offsetParent !== null &&
-        !el.hasAttribute('readonly')
+        !el.hasAttribute('readonly') &&
+        el.getAttribute('tabindex') !== '-1'
       ) as HTMLElement[];
 
       const index = elements.indexOf(current);
@@ -185,7 +186,8 @@ autocomplete!: MatAutocompleteTrigger;
 matSelects!: QueryList<MatSelect>;
 @ViewChildren('itemSelect') itemSelects!: QueryList<ElementRef>;
  @ViewChild('accountSelect') accountSelect!: MatSelect;
- 
+  @ViewChild('invoiceNoInput')
+invoiceNoInput!: ElementRef<HTMLInputElement>;
   @ViewChild('accountShipTo') accountShipTo!: ElementRef;
   @ViewChild('invoiceHeading') invoiceHeading!: ElementRef;
 @ViewChildren('slectItem') slectItem!: QueryList<ElementRef>;
@@ -222,7 +224,7 @@ advanceInput!: ElementRef<HTMLInputElement>;
   isEditing = false;
   alertMessage =''
   addEditForm!:FormGroup;
-  categoryId:any;
+  saleInvoiceId:any;
   successMessage = '';
   errorMessage = '';
   messageSuccess = true;
@@ -267,6 +269,8 @@ showAddNewOption = false;
 private itemArrowLeftBack = false;
 private itemEnterNavigation = false;
 whatsappNumber: string = '';
+originalInvoiceHeadingId: number | null = null;
+originalInvoiceNo: string = '';
   constructor(@Inject(MAT_DIALOG_DATA) public data:any,private fb: FormBuilder,private titleCase: TitleCasePipe ,private http:AllApiService,private cRouter:ActivatedRoute,
   private router: Router,private ngZone: NgZone,public dialog: MatDialog,
   private snackBar: MatSnackBar,
@@ -281,8 +285,8 @@ whatsappNumber: string = '';
     this.data;
     
     
-      this.categoryId = Number(this.data?.saleInvoiceId) || 0;
-      this.isEditing = this.categoryId > 0;
+      this.saleInvoiceId = Number(this.data?.saleInvoiceId) || 0;
+      this.isEditing = this.saleInvoiceId > 0;
    
  
     this.makeForm();
@@ -290,7 +294,7 @@ whatsappNumber: string = '';
   this.loadInitialData(); // 🔥 SINGLE ENTRY POINT
 this.getInvoiceHeading();
   
-    if(this.categoryId) { 
+    if(this.saleInvoiceId) { 
       
       //  this.updateData() ;
       
@@ -1130,7 +1134,7 @@ loadInitialData(): void {
   ])
   .then(() => {
 
-    if (this.categoryId) {
+    if (this.saleInvoiceId) {
 
       // ✅ EDIT MODE
       this.updateData();
@@ -1193,35 +1197,72 @@ togglePopup() {
   });
 }
 
-onHeadingSelect(event: any) {
-  const headingId = event.target.value; // the selected ID
-   this.http.getAllDataId(ApiUrl.getSaleHeading,headingId)
-    .subscribe({
-      next: (res: any) => {
-        console.log('API RESPONSE:', res);
+onHeadingSelect(event: any): void {
 
-        // Make sure the API call was successful and data exists
-        if (res?.success && res.data) {
-          const data = res.data; // extract actual group object
+  const headingId = Number(event.value);
 
-            this.headingPermission = data.permission; // store permission
-        console.log('Permission:', this.headingPermission);
-        }
+  console.log('Selected Heading ID:', headingId);
+  console.log('Original Heading ID:', this.originalInvoiceHeadingId);
+  console.log('Original Invoice No:', this.originalInvoiceNo);
+  console.log('Edit Mode:', this.isEditMode);
 
-        this.showSpiner = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error(err);
-        this.showSpiner = false;
-        this.cdr.detectChanges();
-      }
-    });
- 
   if (!headingId) return;
 
-  // Call your existing logic to get next invoice number
-  this.getNextInvoiceNumber(Number(headingId));
+  // Get Sale Heading Permission
+  this.http.getAllDataId(
+    ApiUrl.getSaleHeading,
+    headingId
+  ).subscribe({
+    next: (res: any) => {
+
+      console.log('Heading API Response:', res);
+
+      if (res?.success && res.data) {
+
+        this.headingPermission = res.data.permission;
+
+        console.log('Permission:', this.headingPermission);
+
+        // Permission 2 = Manual Invoice Number
+        if (String(this.headingPermission) === '2') {
+
+          setTimeout(() => {
+            this.invoiceNoInput?.nativeElement.focus();
+          }, 100);
+
+        }
+      }
+
+      this.showSpiner = false;
+      this.cdr.detectChanges();
+    },
+
+    error: (err: any) => {
+
+      console.error('Heading API Error:', err);
+
+      this.showSpiner = false;
+      this.cdr.detectChanges();
+    }
+  });
+
+  // Edit Mode + Same Heading ID
+  if (
+    this.isEditMode &&
+    headingId === Number(this.originalInvoiceHeadingId)
+  ) {
+
+    this.addEditForm.patchValue({
+      invoiceNo: this.originalInvoiceNo
+    }, { emitEvent: false });
+
+    console.log('Original Invoice No Restored:', this.originalInvoiceNo);
+
+    return;
+  }
+
+  // Add Mode OR Edit Mode with Changed Heading
+  this.getNextInvoiceNumber(headingId);
 }
 
 
@@ -2302,7 +2343,7 @@ updateData(): void {
 
 
   this.http
-    .getAllDataIdSale(ApiUrl.getSaleDataForUpdate, this.categoryId)
+    .getAllDataIdSale(ApiUrl.getSaleDataForUpdate, this.saleInvoiceId)
     .subscribe((d: any) => {
 
       console.log('API DATA:', d);
@@ -2333,6 +2374,12 @@ updateData(): void {
       }
 
       console.log('PARSED DATA:', d);
+         this.originalInvoiceHeadingId = Number(d.InvoiceHeadingInt);
+
+   this.originalInvoiceNo = d.InvoiceNo?.toString() || '';
+
+console.log('Original Heading ID:', this.originalInvoiceHeadingId);
+console.log('Original Invoice No:', this.originalInvoiceNo);
 
       /* ===== PATCH HEADER ===== */
       this.addEditForm.patchValue({
@@ -4318,6 +4365,213 @@ clearZero(controlName: string): void {
 // }
 
 
+
+
+isInvoiceExists = false;
+
+private invoiceDuplicateChecking = false;
+private lastCheckedInvoiceNo = '';
+
+
+checkInvoiceDuplicateOnBlur(): void {
+
+  const control = this.addEditForm.get('invoiceNo');
+
+  if (!control) return;
+
+  // Normalize invoice number
+  const value = (control.value || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  control.setValue(value, { emitEvent: false });
+
+  // Empty invoice number
+  if (!value) {
+
+    this.isInvoiceExists = false;
+
+    const errors = { ...(control.errors || {}) };
+    delete errors['duplicate'];
+
+    control.setErrors(
+      Object.keys(errors).length ? errors : null
+    );
+
+    return;
+  }
+
+  // Prevent duplicate API calls
+  if (this.invoiceDuplicateChecking) {
+    return;
+  }
+
+  this.invoiceDuplicateChecking = true;
+
+  this.http.getAllDataByThreId(
+    ApiUrl.checkAlreadyExist,
+    this.companyId,
+    encodeURIComponent(value),
+    this.saleInvoiceId || 0
+  ).subscribe({
+
+    next: (res: any) => {
+
+      this.isInvoiceExists = res?.isExists === true;
+
+      if (this.isInvoiceExists) {
+
+        // Add duplicate error
+        const errors = {
+          ...(control.errors || {}),
+          duplicate: true
+        };
+
+        control.setErrors(errors);
+        control.markAsTouched();
+        control.markAsDirty();
+
+        // Keep cursor in Invoice No
+        setTimeout(() => {
+          this.invoiceNoInput?.nativeElement.focus();
+          this.invoiceNoInput?.nativeElement.select();
+        }, 0);
+
+      } else {
+
+        // Remove ONLY duplicate error
+        const errors = { ...(control.errors || {}) };
+
+        delete errors['duplicate'];
+
+        control.setErrors(
+          Object.keys(errors).length ? errors : null
+        );
+      }
+
+      this.invoiceDuplicateChecking = false;
+    },
+
+    error: (err: any) => {
+
+      console.error(
+        'Invoice duplicate check failed:',
+        err
+      );
+
+      this.invoiceDuplicateChecking = false;
+    }
+
+  });
+}
+onInvoiceNoChange(): void {
+
+  const control = this.addEditForm.get('invoiceNo');
+
+  if (!control) return;
+
+  const value = (control.value || '').trim();
+
+  // Reset previous duplicate status
+  if (value !== this.lastCheckedInvoiceNo) {
+
+    this.isInvoiceExists = false;
+
+    const errors = { ...(control.errors || {}) };
+    delete errors['duplicate'];
+
+    control.setErrors(
+      Object.keys(errors).length ? errors : null
+    );
+  }
+}
+onInvoiceNoKeydown(event: KeyboardEvent): void {
+
+  if (event.key !== 'Enter' && event.key !== 'Tab') {
+    return;
+  }
+
+  event.preventDefault();
+
+  const control = this.addEditForm.get('invoiceNo');
+
+  if (!control || this.invoiceDuplicateChecking) return;
+
+  const value = (control.value || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  control.setValue(value, { emitEvent: false });
+
+  if (!value) {
+    this.invoiceNoInput?.nativeElement.focus();
+    return;
+  }
+
+  // Check API every time Enter/Tab is pressed
+  this.invoiceDuplicateChecking = true;
+
+  this.http.getAllDataByThreId(
+    ApiUrl.checkAlreadyExist,
+    this.companyId,
+    encodeURIComponent(value),
+    this.saleInvoiceId || 0
+  ).subscribe({
+
+    next: (res: any) => {
+
+      this.invoiceDuplicateChecking = false;
+
+      this.isInvoiceExists = res?.isExists === true;
+
+      this.lastCheckedInvoiceNo = value;
+
+      if (this.isInvoiceExists) {
+
+        control.setErrors({
+          ...(control.errors || {}),
+          duplicate: true
+        });
+
+        control.markAsTouched();
+        control.markAsDirty();
+
+        setTimeout(() => {
+          this.invoiceNoInput?.nativeElement.focus();
+          this.invoiceNoInput?.nativeElement.select();
+        }, 0);
+
+        return;
+      }
+
+      // Remove duplicate error
+      const errors = { ...(control.errors || {}) };
+
+      delete errors['duplicate'];
+
+      control.setErrors(
+        Object.keys(errors).length ? errors : null
+      );
+
+      // Valid invoice number -> Next field
+      setTimeout(() => {
+        this.invoiceDateInput?.nativeElement.focus();
+      }, 0);
+
+    },
+
+    error: (err: any) => {
+
+      this.invoiceDuplicateChecking = false;
+
+      console.error('Invoice duplicate check failed:', err);
+
+      this.invoiceNoInput?.nativeElement.focus();
+    }
+
+  });
+}
+
 submitFromButton(event: Event): void {
   event.preventDefault();
   event.stopPropagation();
@@ -4328,42 +4582,50 @@ submitFromButton(event: Event): void {
 
   this.onSubmit();
 }
+
 onSubmit(): void {
+
   this.submit = true;
-  
-for (let i = 0; i < this.saleInvoiceDetails.length; i++) {
-  const row = this.saleInvoiceDetails.at(i) as FormGroup;
 
-  const qty = Number(row.get('qty')?.value || 0);
-  const rowTotal = Number(row.get('rowTotal')?.value || 0);
+  // Validate invoice details
+  for (let i = 0; i < this.saleInvoiceDetails.length; i++) {
 
-  if (qty === 0 && rowTotal === 0) {
-     this.snackBar.open(
+    const row = this.saleInvoiceDetails.at(i) as FormGroup;
+
+    const qty = Number(row.get('qty')?.value || 0);
+    const rowTotal = Number(row.get('rowTotal')?.value || 0);
+
+    if (qty === 0 && rowTotal === 0) {
+
+      this.snackBar.open(
         'Qty and Row Total cannot be 0.',
         'Close',
-        { duration: 4000 } 
+        { duration: 4000 }
       );
-     
 
-    row.get('qty')?.markAsTouched();
-    row.get('rowTotal')?.markAsTouched();
+      row.get('qty')?.markAsTouched();
+      row.get('rowTotal')?.markAsTouched();
 
-    return;
+      return;
+    }
   }
-}
-  if (this.addEditForm.invalid) return;
-  this.isSaving = true;
-  const isEdit = !!this.addEditForm.value.saleInvoiceId;
 
+  if (this.addEditForm.invalid) return;
+
+  this.isSaving = true;
+
+  const isEdit = !!this.addEditForm.value.saleInvoiceId;
   const formValue = this.addEditForm.value;
 
   const payload = {
     ...formValue,
 
     invoiceDate: this.formatDateForSave(formValue.invoiceDate),
-   billTaxAmount: Number(formValue.billTaxAmount) || 0,
-  billFreight: String(formValue.billFreight ?? '0'),
-  advance: Number(formValue.advance) || 0,
+
+    billTaxAmount: Number(formValue.billTaxAmount) || 0,
+    billFreight: String(formValue.billFreight ?? '0'),
+    advance: Number(formValue.advance) || 0,
+
     saleInvoiceDetails: formValue.saleInvoiceDetails.map((row: any) => ({
       ...row,
       qty: row.qty ? Number(row.qty) : 0
@@ -4371,27 +4633,48 @@ for (let i = 0; i < this.saleInvoiceDetails.length; i++) {
   };
 
   this.http.addEditData(ApiUrl.addEditSale, payload).subscribe({
+
     next: (res: any) => {
 
-this.isSaving = false;
-       if (res?.saleInvoiceId) {
+      this.isSaving = false;
 
-          this.addEditForm.patchValue({
-            saleInvoiceId:
-              res.saleInvoiceId
-          });
+      console.log('Save API Response:', res);
 
-          console.log(
-            'Saved Invoice ID:',
-            res.saleInvoiceId
-          );
-        }
-     
+      // --------------------------------
+      // CHECK API FAILURE / DUPLICATE
+      // --------------------------------
+
+      if (res?.success !== 1) {
+
+        this.snackBar.open(
+          res?.message || 'Invoice could not be saved.',
+          'Close',
+          { duration: 4000 }
+        );
+
+        this.cdr.detectChanges();
+        return;
+      }
+
+      // --------------------------------
+      // SAVE SUCCESS
+      // --------------------------------
+
+      if (res?.saleInvoiceId) {
+
+        this.addEditForm.patchValue({
+          saleInvoiceId: res.saleInvoiceId
+        });
+
+        console.log('Saved Invoice ID:', res.saleInvoiceId);
+      }
+
       const headingId = this.addEditForm.value.invoiceHeadingInt;
       const invoiceNo = payload.invoiceNo;
 
-      // Save last invoice number
+      // Save last invoice number only for new invoice
       if (!isEdit) {
+
         localStorage.setItem(
           `INV_${this.companyId}_${headingId}`,
           invoiceNo
@@ -4406,34 +4689,36 @@ this.isSaving = false;
         duration: 3000
       });
 
-      // ❌ REMOVE THIS
-      // this.dialogRef.close(true);
-
-      // Optional: mark form pristine
       this.addEditForm.markAsPristine();
-this.showAddNewOption = true;
 
-this.cdr.detectChanges();
+      this.showAddNewOption = true;
 
-setTimeout(() => {
-  this.addNewButton?.nativeElement?.focus();
-}, 100);
+      this.cdr.detectChanges();
+
+      setTimeout(() => {
+        this.addNewButton?.nativeElement?.focus();
+      }, 100);
 
     },
 
-    error: (err) => {
-       this.isSaving = false;
+    error: (err: any) => {
+
+      this.isSaving = false;
+
       console.error('Save error:', err);
 
       this.snackBar.open(
-        'Something went wrong while saving invoice',
+        err?.error?.message || 'Something went wrong while saving invoice',
         'Close',
-        { duration: 4000 } 
+        { duration: 4000 }
       );
-     
+
+      this.cdr.detectChanges();
     }
+
   });
 }
+
 focusInvoiceHeading(): void {
   
   setTimeout(() => {
@@ -4490,7 +4775,7 @@ onAddNewKeyDown(event: KeyboardEvent): void {
 switchToAddMode() {
 this.isSaving = false;
   // Remove edit id
-  this.categoryId = 0;
+  this.saleInvoiceId = 0;
   this.isEditing = false;
 
   // reset full form
@@ -4565,7 +4850,7 @@ this.isSaving = false;
 
   // set default values again
   this.addEditForm.patchValue({
-    saleInvoiceId: this.isEditing ? this.categoryId : 0,
+    saleInvoiceId: this.isEditing ? this.saleInvoiceId : 0,
     model: 'SaleInvoice',
     companyId: this.companyId,
     shipTo: 0,
@@ -4650,7 +4935,7 @@ calculateRoundOff(value: number): number {
 
 
 get isEditMode(): boolean {
-  return !!this.categoryId && this.categoryId > 0;
+  return !!this.saleInvoiceId && this.saleInvoiceId > 0;
 }
 
 
