@@ -116,69 +116,151 @@
  <div >
 
  
+
 <div id="print-section" class="table-scroll mt-2" *ngIf="!showSpinner">
+
   <table class="table table-bordered table-hover ledger-table">
+
     <thead>
       <tr class="ledger-header">
         <th>Date</th>
-        <th>Particulars / Narration</th>
-        <th>Vch.Type</th>
-        <th>Debit</th>
-        <th>Credit</th>
-        <th>Balance</th>
+        <th>Particulars</th>
+        <th>Vch. Type</th>
+        <th>Vch. No.</th>
+        <th class="text-end">Debit</th>
+        <th class="text-end">Credit</th>
+        <th class="text-end">Balance</th>
         <th>Type</th>
       </tr>
     </thead>
 
     <tbody>
+
       <!-- Opening Balance -->
-      <tr class="opening-balance" (click)="addEditData({ 
-        _id: _id, 
-        accountName: accountName, 
-        openingBalance: openingBalance, 
-        openingType: openingType 
-    })" >
+      <tr
+        class="opening-balance"
+        (click)="addEditData({
+          _id: _id,
+          accountName: accountName,
+          openingBalance: openingBalance,
+          openingType: openingType
+        })">
+
         <td>-</td>
-        <td>Opening Balance: {{ accountName }}</td>
+
+        <td>
+          <strong>Opening Balance: {{ accountName }}</strong>
+        </td>
+
         <td>-</td>
-        <td class="text-danger" style="text-align: right;">
-          {{ openingType.toUpperCase() === 'DR' ? (openingBalance | number:'1.2-2') : '' }}
+        <td>-</td>
+
+        <td class="text-end text-danger">
+          {{ openingType === 'DR' ? (openingBalance | number:'1.2-2') : '' }}
         </td>
-        <td class="text-success" style="text-align: right;">
-          {{ openingType.toUpperCase() === 'CR' ? (openingBalance | number:'1.2-2') : '' }}
+
+        <td class="text-end text-success">
+          {{ openingType === 'CR' ? (openingBalance | number:'1.2-2') : '' }}
         </td>
-        <td style="text-align: right;">{{ openingBalance | number:'1.2-2' }}</td>
-        <td >{{ openingType }}</td>
+
+        <td class="text-end">
+          {{ openingBalance | number:'1.2-2' }}
+        </td>
+
+        <td>{{ openingType }}</td>
+
       </tr>
 
-      <!-- Ledger Entries -->
-      <tr *ngFor="let item of listOfReceiptData" (click)="addEditPayment(item)">
-        <td>{{ item.ReceiptDate | date:'dd-MM-yyyy' }}</td>
-        <td>{{ item.Narration || '---' }}</td>
-        <td>{{ item.VoucherNo }}</td>
-        <td class="text-danger" style="text-align: right;">{{ item.Debit > 0 ? (item.Debit | number:'1.2-2') : '' }}</td>
-        <td class="text-success" style="text-align: right;">{{ item.Credit > 0 ? (item.Credit | number:'1.2-2') : '' }}</td>
-        <td style="text-align: right;">{{ item.Balance | number:'1.2-2' }}</td>
-        <td >{{ item.BalanceType }}</td>
+      <!-- Ledger Transactions -->
+      <tr
+        *ngFor="let item of listOfReceiptData"
+        (click)="addEditPayment(item)"
+        class="ledger-row">
+
+        <td>
+          {{ item.ReceiptDate | date:'dd-MM-yyyy' }}
+        </td>
+
+        <td>
+          {{ item.Particulars || item.Narration || '---' }}
+
+          <small
+            *ngIf="item.Narration && item.Narration !== item.Particulars"
+            class="d-block text-muted">
+            {{ item.Narration }}
+          </small>
+        </td>
+
+        <td>
+          {{ item.VoucherType }}
+        </td>
+
+        <td>
+          {{ item.VoucherNo }}
+        </td>
+
+        <td class="text-end text-danger">
+          {{ item.Debit > 0 ? (item.Debit | number:'1.2-2') : '' }}
+        </td>
+
+        <td class="text-end text-success">
+          {{ item.Credit > 0 ? (item.Credit | number:'1.2-2') : '' }}
+        </td>
+
+        <td class="text-end">
+          {{ item.Balance | number:'1.2-2' }}
+        </td>
+
+        <td>
+          {{ item.BalanceType }}
+        </td>
+
       </tr>
+
+      <!-- No Records -->
+      <tr *ngIf="listOfReceiptData.length === 0">
+        <td colspan="8" class="text-center text-muted py-3">
+          No ledger transactions found
+        </td>
+      </tr>
+
     </tbody>
 
-    <!-- Table Footer for Totals -->
     <tfoot>
-      <!-- Spacer row to give some distance -->
+
       <tr class="spacer-row">
-        <td colspan="7">&nbsp;</td>
+        <td colspan="8">&nbsp;</td>
       </tr>
 
       <tr class="ledger-totals">
-        <td colspan="3" class="text-end">Total:</td>
-        <td style="text-align: right;">{{ totalDR | number:'1.2-2' }}</td>
-        <td style="text-align: right;">{{ totalCR | number:'1.2-2' }}</td>
-        <td style="text-align: right;">{{ closingBalance | number:'1.2-2' }}</td>
-        <td >{{ closingType }}</td>
+
+        <td colspan="4" class="text-end">
+          <strong>Total:</strong>
+        </td>
+
+        <td class="text-end">
+          {{ totalDR | number:'1.2-2' }}
+        </td>
+
+        <td class="text-end">
+          {{ totalCR | number:'1.2-2' }}
+        </td>
+
+        <td class="text-end">
+          {{ closingBalance | number:'1.2-2' }}
+        </td>
+
+        <td>
+          {{ closingType }}
+        </td>
+
       </tr>
+
     </tfoot>
+
   </table>
+
 </div>
+
 </div>
 </div>

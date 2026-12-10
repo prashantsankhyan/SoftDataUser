@@ -250,10 +250,22 @@
  formControlName="shippingBillNo" (input)="formatDateInput($event)"
   (blur)="validateDateInput($event)"   />
       </div>
-       <div class="col-md-2 mt-1">
+       <div class="col-md-3 mt-1">
     <label class="form-label">Vehicle</label>
-    <input type="text" class="form-control format" id="shippingBillNo" formControlName="vehicle">
+    <input type="text" class="form-control format"  formControlName="vehicle">
   </div>
+    <div class="col-md-3 mt-1">
+    <label class="form-label">sale Remarks</label>
+   <textarea
+  class="form-control format sale-remarks"
+  id="shippingBillNo"
+  formControlName="saleRemarks"
+  rows="3"
+  >
+</textarea>
+  </div>
+
+  
 
 
      
@@ -445,75 +457,13 @@
           [formGroupName]="i"
         >
 
-          <!-- ITEM -->
+         
 
           
-          <td class="sticky-col">
+          <!-- <td class="sticky-col">
              
             <mat-form-field appearance="outline" class="w-100 city-field" >
-  <!-- <mat-select
-   #itemSelect
-    formControlName="itemId"
-   (keydown.enter)="handleMatSelectEnterIndex($event, itemSelect, i)"
-    (keydown)="onItemKeyDown($event, i)"
-     (blur)="onRowTotalBlur(i)"
-    (selectionChange)="onItemChange(i); focusNextRegd(itemSelect)">
  
-    <mat-option *ngFor="let it of listOfAllItem"
-                      [value]="it.itemId">
-    {{ it.itemName }}
-    </mat-option>
-
-  </mat-select> -->
-
-  <!-- //New code // -->
-   <!-- <mat-select
-    #itemSelect
-     [id]="'itemSelect' + i"
-    formControlName="itemId"
-       [panelWidth]="'400px'"
-    (openedChange)="onOpened('item', $event)"
-    (closed)="onItemClosed(itemSelect, i)"
-    (selectionChange)="onItemChange(i)"
-    (blur)="onRowTotalBlur(i)"
-     (keydown)="onItemKeyDown($event, i, itemSelect)"
-   >
-
-  <mat-option>
- <ngx-mat-select-search
-    [formControl]="itemSearchCtrls[i]"
-    placeholderLabel="Search item"
-     (keydown.shift)="removeRowAndFocus(i)"
-    noEntriesFoundLabel="No matching item"
-    >
-</ngx-mat-select-search>
-
-  </mat-option>
-  
- 
-  <mat-option
-  
-      *ngFor="let u of filteredItems[i]"
-     [value]="u.itemId">
-     <span   [title]="'Item : ' + u.itemName +
-           '\nRate : ' + u.saleRate +
-           '\nUnit : ' + u.unitName +
-           '\npurchase Rate : ' + u.purchaseRate +
-           '\nopening Stock : ' + u.openingStock +
-           '\nopening Stock Rate : ' + u.openingStockRate +
-           '\nopening Stock Value : ' + u.openingStockValue +
-           '\nPrice : ' + (u.salePrice | currency:'USD')">
-     
-       <ng-container
-      *ngIf="getHighlightedPartsItems(u.itemName, itemSearchCtrls[i].value || '') as p">
-    {{ p.before }}
-    <span class="highlight-search">{{ p.match }}</span>
-    {{ p.after }} -{{u.unitName}} -{{u.purchaseRate}}
-  </ng-container>
-  </span>
-  </mat-option>
-</mat-select>   -->
-
 
 <mat-select
   #itemSelect
@@ -527,13 +477,13 @@
   (keydown)="onItemKeyDown($event, i, itemSelect)"
 >
 
-  <!-- Selected value: ONLY ITEM NAME -->
+  
   <mat-select-trigger>
     {{ getSelectedItemName(i) }}
   </mat-select-trigger>
 
 
-  <!-- SEARCH -->
+  
   <mat-option class="item-search-option">
     <ngx-mat-select-search
       [formControl]="itemSearchCtrls[i]"
@@ -545,7 +495,7 @@
   </mat-option>
 
 
-  <!-- TABLE HEADER -->
+ 
   <div class="item-table-header">
     <div>Item Name</div>
     <div>HSN </div>
@@ -558,7 +508,7 @@
   </div>
 
 
-  <!-- TABLE ROWS -->
+
   <mat-option
     *ngFor="let u of filteredItems[i]"
     [value]="u.itemId"
@@ -601,20 +551,137 @@
 
 </mat-select>
 </mat-form-field>    
-            <!-- <select class="form-control compact-input"
-                    formControlName="itemId"
-                    (change)="onItemChange(i)" (keydown)="onItemKeyDown($event, i)" (blur)="onRowTotalBlur(i)">
-              <option value="0">Select Item</option>
-              <option *ngFor="let it of listOfAllItem"
-                      [value]="it.itemId">
-                {{ it.itemName }}
-              </option>
-            </select> -->
+          
 <small class="text-danger" *ngIf="isRowInvalid(i,'itemId') && getRowControl(i,'itemId')?.value == 0">
   Item is required
 </small>
-          </td>
-           <td *ngIf="screenConfig?.hsnSale" >
+          </td> -->
+          
+
+          <td class="sticky-col">
+
+  <!-- ITEM SELECT -->
+  <mat-form-field appearance="outline" class="w-100 city-field">
+
+    <mat-select
+      #itemSelect
+      [id]="'itemSelect' + i"
+      formControlName="itemId"
+      [panelWidth]="'600px'"
+      (openedChange)="onOpened('item', $event)"
+      (closed)="onItemClosed(itemSelect, i)"
+      (selectionChange)="onItemChange(i)"
+      (blur)="onRowTotalBlur(i)"
+      (keydown)="onItemKeyDown($event, i, itemSelect)"
+    >
+
+      <!-- Selected Item -->
+      <mat-select-trigger>
+        {{ getSelectedItemName(i) }}
+      </mat-select-trigger>
+
+      <!-- SEARCH -->
+      <mat-option class="item-search-option">
+        <ngx-mat-select-search
+          [formControl]="itemSearchCtrls[i]"
+          placeholderLabel="Search item"
+          noEntriesFoundLabel="No matching item"
+          (keydown.shift)="removeRowAndFocus(i)">
+        </ngx-mat-select-search>
+      </mat-option>
+
+      <!-- TABLE HEADER -->
+      <div class="item-table-header">
+        <div>Item Name</div>
+        <div>HSN</div>
+        <div class="text-center">Balance Qty</div>
+        <div class="text-center">Sale Rate</div>
+        <div class="text-center">MRP Rate</div>
+        <div class="text-center">Purchase Rate</div>
+      </div>
+
+      <!-- ITEMS -->
+      <mat-option
+        *ngFor="let u of filteredItems[i]"
+        [value]="u.itemId"
+        class="item-option"
+        (click)="onItemOptionClick($event, u, i)"
+      >
+
+        <div class="item-table-row">
+
+          <div class="item-name" [title]="u.itemName">
+            {{ u.itemName }}
+          </div>
+
+          <div>
+            {{ u.hsn || '-' }}
+          </div>
+
+          <div class="text-center">
+            {{ u.closingQty != null
+              ? (u.closingQty | number:'1.' + (u.decimal || '0') + '-' + (u.decimal || '0'))
+              : '-' }}
+          </div>
+
+          <div class="text-center">
+            {{ (+u.saleRate || 0) | currency:'INR':'symbol':'1.2-2' }}
+          </div>
+
+          <div class="text-center">
+            {{ (+u.mrpRate || 0) | currency:'INR':'symbol':'1.2-2' }}
+          </div>
+
+          <div class="text-center">
+            {{ (+u.lastPurchaseRate || 0) | currency:'INR':'symbol':'1.2-2' }}
+          </div>
+
+        </div>
+
+      </mat-option>
+
+    </mat-select>
+
+  </mat-form-field>
+
+
+  <!-- ITEM REMARKS - ONLY AFTER ITEM SELECTED -->
+  <div
+    class="item-remarks-box"
+    *ngIf="getRowControl(i, 'itemId')?.value && getRowControl(i, 'itemId')?.value != 0"
+  >
+
+    <input
+      type="text"
+      class="item-remarks-input"
+      formControlName="itmeRemarks"
+      placeholder="Item Remarks"
+      [matTooltip]="detail.get('itmeRemarks')?.value || ''"
+      [matTooltipDisabled]="!detail.get('itmeRemarks')?.value?.trim()"
+      matTooltipPosition="above"
+      (keydown)="onRemarksLeftArrow($event, i)"
+      (keydown.shift)="removeRowAndFocus(i)"
+    />
+    
+
+  </div>
+
+
+  <!-- VALIDATION -->
+  <small
+    class="text-danger"
+    *ngIf="
+      isRowInvalid(i,'itemId') &&
+      getRowControl(i,'itemId')?.value == 0
+    "
+  >
+    Item is required
+  </small>
+
+</td>
+          
+          
+          <td *ngIf="screenConfig?.hsnSale" >
             <input type="text"
                    class="form-control compact-input"
                    formControlName="hsn"  (keydown)="onRemarksLeftArrow($event, i)"   (keydown.shift)="removeRowAndFocus(i)"

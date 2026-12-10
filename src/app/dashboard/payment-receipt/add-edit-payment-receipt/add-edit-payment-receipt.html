@@ -4,27 +4,51 @@
 
 <!-- HEADER -->
 <div class="row mb-3">
-    <div class="col-sm-2">
+
+<div class="col-sm-2">
+  <label>Voucher Type</label>
+
+  <mat-form-field appearance="outline" class="w-100 city-field">
+
+<mat-select
+  #paymentReceipVoucherType
+  placeholder="Please Select"
+  formControlName="paymentReceipVoucherType"
+  (keydown.enter)="handleMatSelectEnter(paymentReceipVoucherType, 'paymentReceipVoucherType')"
+  (selectionChange)="onPaymentHeadingChange($event.value)"
+  
+>
+
+  <!-- First/default option -->
+  <mat-option [value]="null" disabled>
+    Please Select
+  </mat-option>
+
+  <mat-option
+    *ngFor="let item of listOfHeading"
+    [value]="item.paymentReceiptHeadingId">
+
+    {{ item.invoiceHeading }}
+
+  </mat-option>
+
+</mat-select>
+  </mat-form-field>
+</div>
+
+    <div class="col-sm-3">
 <label>Voucher Type</label>
 
- <mat-form-field appearance="outline" class="w-100 city-field" >
+<input
+  #voucherNo
+  type="text"
+  class="form-control"
+  formControlName="voucherNo"
+  maxlength="500"
+   (keydown.arrowleft)="focusPreviousInput($any($event))"
+  (keydown.enter)="onVoucherInputEnter(voucherNo, $event)"
+/>
 
-    <mat-select #voucherNo
-      formControlName="voucherNo"
-      (keydown.enter)="onVoucherEnter(voucherNo)" (selectionChange)="focusNextRegd(voucherNo)"
-      >
- 
-      <mat-option value="Receipt">
-        Receipt
-      </mat-option>
-
-      <mat-option value="Payment">
-        Payment
-      </mat-option>
-
-    </mat-select>
-
-  </mat-form-field>
  <!-- <select class="form-control" formControlName="voucherNo" >
            <option value="Receipt">Receipt</option>
 <option value="Payment">Payment</option>
@@ -55,7 +79,8 @@
     formControlName="accountName"
     (openedChange)="onOpened('account', $event)"
     (keydown.enter)="handleMatSelectEnter(account, 'accountName')"
-     (closed)="onDropdownClosed(account,'accountName')">
+     (closed)="onDropdownClosed(account,'accountName')"
+      (keydown.arrowleft)="focusPreviousInput($any($event))">
 
   <mat-option>
     <ngx-mat-select-search
@@ -105,6 +130,7 @@
   formControlName="receiptDate"
   (input)="formatDateInput($event)"
   (keydown.enter)="focusNextInput(receiptDate)"
+   (keydown.arrowleft)="focusPreviousInput($any($event))"
   >
 </div>
 
@@ -115,9 +141,21 @@
 
 
 
-<div class="col-sm-3">
+<!-- <div class="col-sm-2">
 <label>Narration And Single A/C</label>
 <input #narrationForSingleAccount type="text" class="form-control" formControlName="narrationForSingleAccount" (keydown.enter)="focusNextInput(narrationForSingleAccount)">
+</div> -->
+<div class="col-sm-5">
+  <label>Narration And Single A/C</label>
+
+  <textarea
+    #narrationForSingleAccount
+    class="form-control"
+    rows="2"
+    (keydown.arrowleft)="focusPreviousInput($any($event))"
+    formControlName="narrationForSingleAccount"
+    (keydown.enter)="focusNextInput(narrationForSingleAccount)">
+  </textarea>
 </div>
 
 </div>
@@ -168,9 +206,10 @@
     #rowAccountSelect
     formControlName="accountId"
     (openedChange)="onRowOpened(i, $event)"
-    (keydown.enter)="handleMatSelectEnterIndex($event, rowAccountSelect, i, 'accountId')"
+     (keydown.enter)="handleMatSelectEnterIndex($any($event), rowAccountSelect, i, 'accountId')"
     (selectionChange)="onAccountChange(i); focusNext(rowAccountSelect)"
-    (closed)="onItemClosed(rowAccountSelect, i)">
+    (closed)="onItemClosed(rowAccountSelect, i)"
+    (keydown.arrowleft)="focusPreviousInput($any($event))">
 
     <mat-option>
       <ngx-mat-select-search
@@ -202,7 +241,7 @@
 </td>
 
 <td>
-<input #station type="text" class="form-control form-control-sm" formControlName="station"  (keydown.enter)="focusNextInput(station)">
+<input #station type="text" class="form-control form-control-sm" (keydown.arrowleft)="focusPreviousInput($any($event))" formControlName="station"  (keydown.enter)="focusNextInput(station)">
 </td>
 <td>
 
@@ -213,6 +252,7 @@
      [attr.id]="'narration-select-' + i"
     class="form-select form-select-sm"
     formControlName="narration"
+    (keydown.arrowleft)="focusPreviousInput($any($event))"
   >
     <option value="">Select Narration</option>
     <option *ngFor="let g of listOfNarration" [value]="g.narration">
@@ -229,13 +269,15 @@
     class="form-control form-control-sm"
     formControlName="narration"
     placeholder="Type Narration"
+    (keydown.arrowleft)="focusPreviousInput($any($event))"
      (keydown.enter)="focusNextInput(rowNarrationInput)"
   />
 
 </td>
 <td>
 <input #amount type="number" class="form-control form-control-sm text-end" formControlName="amount"
-  (keydown)="onAmountKeyDown($event, i)">
+  (keydown)="onAmountKeyDown($event, i)"
+  (keydown.arrowleft)="focusPreviousInput($any($event))">
 <div class="text-danger"
  *ngIf="details.at(i).get('amount')?.touched && details.at(i).get('amount')?.invalid">
   add amount
@@ -251,13 +293,14 @@
 
 <td class="text-center">
     <button   #addBtn
- type="button" class="btn btn-primary btn-sm" (keydown.shift)="addRowAndFocus(); $event.preventDefault()" (keydown.enter)="focusNextButton(addBtn)">
+ type="button" class="btn btn-primary btn-sm" (keydown.arrowleft)="focusPreviousInput($any($event))" (keydown.shift)="addRowAndFocus(); $event.preventDefault()" (keydown.enter)="focusNextButton(addBtn)">
 <i class="fa fa-plus-circle" aria-hidden="true"></i>
 </button>
 <button type="button"
 #next
 class="btn btn-sm btn-danger"
 (keydown.shift)="removeRow(i)"
+(keydown.arrowleft)="focusPreviousInput($any($event))"
 (keydown.enter)="focusNextButtonNext()"
 tabindex="-1">
 <i class="fa fa-trash"></i>

@@ -1,111 +1,377 @@
-.blur-content {
-  filter: blur(2px);
+
+.ledger-report {
+  background: #fff;
+  border: 1px solid #e1e7ef;
+  border-radius: 8px;
+  padding: 18px;
 }
 
-.search-container {
-  width: 300px;
-  margin-bottom: 20px;
+.ledger-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 5px 18px;
+  border-bottom: 2px solid #dce4ef;
+  margin-bottom: 15px;
 }
 
-.full-width {
-  width: 100%;
+.ledger-title-left h4 {
+  font-size: 19px;
+  font-weight: 800;
+  color: #24364b;
+  margin-bottom: 7px;
+}
+
+.account-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #28669d;
+}
+
+.ledger-period {
+  font-size: 12px;
+  color: #77869a;
+  margin-top: 5px;
+}
+
+.ledger-title-right {
+  display: flex;
+  gap: 25px;
+}
+
+.ledger-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ledger-info span {
+  font-size: 11px;
+  color: #77869a;
+}
+
+.ledger-info strong {
+  color: #26384e;
+  font-size: 14px;
 }
 
 .table-scroll {
-  max-height: 500px;
-  overflow-y: auto;
+  width: 100%;
+  overflow-x: auto;
 }
 
 .ledger-table {
   width: 100%;
+  min-width: 950px;
   border-collapse: collapse;
+  margin-bottom: 0;
+  font-size: 12px;
 }
 
-.ledger-header {
-  background-color: #f0f0f0;
-  position: sticky;
-  top: 0;
-  z-index: 1;
+.ledger-table th {
+  background: #e9eff7;
+  color: #34465c;
+  font-weight: 800;
+  white-space: nowrap;
+  padding: 11px 10px;
+  border: 1px solid #d5dfeb;
 }
 
-.opening-balance {
-  background-color: #e8f4ff;
-  font-weight: bold;
+.ledger-table td {
+  padding: 9px 10px;
+  border: 1px solid #e1e7ef;
+  vertical-align: middle;
 }
 
-.ledger-totals {
-  background-color: #f9f9f9;
-  font-weight: bold;
+.date-column {
+  width: 110px;
 }
 
-.text-danger {
-  color: #d9534f;
+.voucher-column {
+  width: 125px;
 }
 
-.text-success {
-  color: #28a745;
+.voucher-no-column {
+  width: 150px;
+}
+
+.amount-column {
+  width: 125px;
+}
+
+.type-column {
+  width: 65px;
+}
+
+.opening-row {
+  background: #eaf3ff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.opening-row:hover {
+  background: #dceaff;
+}
+
+.opening-account {
+  color: #61758d;
+}
+
+.main-ledger-row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.main-ledger-row:hover {
+  background: #f0f5fb;
+}
+
+.voucher-sale {
+  background: #f6faff;
+}
+
+.voucher-purchase {
+  background: #fffaf3;
+}
+
+.voucher-credit {
+  background: #f3fbf5;
+}
+
+.voucher-debit {
+  background: #fff6f5;
+}
+
+.voucher-journal {
+  background: #f8f4ff;
+}
+
+.voucher-payment {
+  background: #f5f8fc;
+}
+
+.particular-main {
+  color: #2d3f55;
+  font-weight: 650;
+}
+
+.particular-narration {
+  color: #8290a1;
+  font-size: 11px;
+  margin-top: 3px;
+}
+
+.voucher-badge {
+  display: inline-block;
+  background: #eaf0f7;
+  color: #455c76;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.voucher-number {
+  font-weight: 600;
+  color: #42658b;
+  white-space: nowrap;
+}
+
+.amount-cell {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.debit-cell {
+  color: #c0392b;
+}
+
+.credit-cell {
+  color: #16804a;
+}
+
+.balance-cell {
+  color: #263b55;
+  font-weight: 700;
+}
+
+.balance-type {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.balance-type.dr {
+  color: #16804a;
+}
+
+.balance-type.cr {
+  color: #c0392b;
+}
+
+.detail-heading-row td {
+  background: #f2f6fb;
+  border-bottom: 0;
+  padding-top: 7px;
+  padding-bottom: 5px;
+}
+
+.detail-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #3975ad;
+}
+
+.detail-heading mat-icon {
+  width: 17px;
+  height: 17px;
+  font-size: 17px;
+}
+
+.journal-heading {
+  color: #8056a9;
+}
+
+.gst-row td,
+.journal-row td {
+  background: #fafbfd;
+  border-top: 0;
+  border-bottom: 1px dashed #dfe6ee;
+  font-size: 11px;
+}
+
+.child-particular {
+  padding-left: 30px !important;
+  color: #61738a;
+}
+
+.child-dot {
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  background: #4487c3;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+
+.journal-dot {
+  background: #9368ba;
+}
+
+.detail-amount {
+  color: #536c88;
+  font-weight: 600;
+}
+
+.ledger-total td {
+  background: #e8eff7;
+  color: #26384e;
+  font-weight: 800;
+  border-top: 2px solid #bdcbdc;
+  padding: 12px 10px;
+}
+
+.empty-ledger {
+  text-align: center;
+  padding: 35px !important;
+  color: #8795a7;
+}
+
+.empty-ledger mat-icon {
+  display: block;
+  margin: 0 auto 8px;
+  font-size: 30px;
+  height: 30px;
+  width: 30px;
+}
+
+.empty-account {
+  text-align: center;
+  padding: 60px 20px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #78879a;
+}
+
+.empty-account mat-icon {
+  font-size: 42px;
+  height: 42px;
+  width: 42px;
+  color: #8ba0b9;
+}
+
+.empty-account h5 {
+  color: #34465c;
+  margin-top: 12px;
+  font-weight: 700;
+}
+
+.ledger-footer {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #e1e7ef;
+  margin-top: 12px;
+  padding-top: 10px;
+  font-size: 10px;
+  color: #8491a2;
 }
 
 .spinner-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(255, 255, 255, 0.7);
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 10;
-}
-.ledger-totals {
-  background-color: #f9f9f9;
-  font-weight: bold;
-  border-top: 2px solid #000; /* optional visual separation */
+  background: rgba(255, 255, 255, 0.7);
 }
 
-.spacer-row td {
-  height: 15px; /* space above totals */
-  background-color: transparent;
-}
+@media (max-width: 768px) {
+  .ledger-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 
-/* Make footer sticky if table scrolls */
-.table-scroll {
-  max-height: 500px;
-  overflow-y: auto;
-  position: relative;
-}
+  .ledger-title-right {
+    flex-wrap: wrap;
+  }
 
-.ledger-table tfoot tr {
-  display: table-row;
+  .ledger-report {
+    padding: 10px;
+  }
 }
-
 
 @media print {
-
-  body * {
-    visibility: hidden;
+  .ledger-report {
+    border: none;
+    padding: 0;
   }
 
-  #print-section, #print-section * {
-    visibility: visible;
+  .ledger-table {
+    min-width: 100%;
+    font-size: 9px;
   }
 
-  #print-section {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
+  .ledger-table th,
+  .ledger-table td {
+    padding: 5px;
   }
 
-  /* Hide buttons & filters */
-  .btn, mat-form-field {
-    display: none !important;
+  .opening-row,
+  .main-ledger-row,
+  .gst-row,
+  .journal-row {
+    break-inside: avoid;
   }
 
-  /* Table styling */
-  table {
-    font-size: 12px;
+  .ledger-title {
+    break-inside: avoid;
   }
 }
-

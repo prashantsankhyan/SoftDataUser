@@ -2390,7 +2390,7 @@ console.log('Original Invoice No:', this.originalInvoiceNo);
         invoiceNo: d.InvoiceNo ?? '',
         shipTo: d.ShipTo ?? '',
         accountId: d.AccountId,
-
+        saleRemarks:d.saleRemarks,
         invoiceDate: d.InvoiceDate ? this.safeDate(d.InvoiceDate) : '',
         claimDate: new Date(),
         dueDate: this.safeDate(d.DueDate),
@@ -2474,8 +2474,10 @@ this.filteredItems = {};
           itemId: row.ItemId,
           remarks: row.Remarks,
           hsn: row.HSN,
+          itmeRemarks:row.itmeRemarks,
           artNo: row.ArtNo,
            size:row.Size,
+           barcode:row.barcode,
           unit: row.Unit,
           qty: row.Qty,
           rate: row.Rate,
@@ -2881,6 +2883,7 @@ claimDate: [new Date()],
   value1: [0],
   otherCharge1: [0],
   extraAmount: [0],
+  saleRemarks:[''],
 
   saleInvoiceDetails: this.fb.array([])
   /** ✅ FORM ARRAY */
@@ -2968,6 +2971,7 @@ createSaleInvoiceDetail(): FormGroup {
   return this.fb.group({
     barcode: [''],
     itemId: ['',Validators.required],
+    itmeRemarks:[''],
     remarks: [''],
     hsn: [''],
     unit:[''],

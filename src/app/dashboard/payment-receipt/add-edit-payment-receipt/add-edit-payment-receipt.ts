@@ -203,6 +203,40 @@ focusNextRegd(select: MatSelect) {
   });
 }
 
+focusNextInputNew(input: HTMLInputElement) {
+
+  setTimeout(() => {
+
+    const form = input.closest('form');
+
+    if (!form) return;
+
+    const elements = Array.from(
+      form.querySelectorAll(
+        `
+        input:not([disabled]),
+        textarea:not([disabled]),
+        select:not([disabled]),
+        .mat-mdc-select,
+        button:not([disabled])
+        `
+      )
+    ).filter(
+      (el: any) =>
+        el.offsetParent !== null &&
+        !el.hasAttribute('readonly')
+    ) as HTMLElement[];
+
+    const index = elements.indexOf(input);
+
+    if (index > -1 && index < elements.length - 1) {
+      elements[index + 1].focus();
+    }
+
+  }, 0);
+}
+
+
 focusNextInput(current: HTMLElement) {
   setTimeout(() => {
 
@@ -297,8 +331,32 @@ handleMatSelectEnter(select: MatSelect, controlName: string) {
   }
 }
 
+// handleMatSelectEnterIndex(
+//   event: any,
+//   select: MatSelect,
+//   rowIndex: number,
+//   controlName: string
+// ): void {
+
+//   event.preventDefault();
+//   event.stopPropagation();
+
+//   // If dropdown is open, let user select an option
+//   if (select.panelOpen) {
+//     return;
+//   }
+
+//   const value = this.details.at(rowIndex).get(controlName)?.value;
+
+//   if (value === null || value === undefined || value === '' || value === 0) {
+//     select.open();
+//     return;
+//   }
+
+//   this.focusNextRegd(select);
+// }
 handleMatSelectEnterIndex(
-  event: any,
+   event: KeyboardEvent,
   select: MatSelect,
   rowIndex: number,
   controlName: string
@@ -307,18 +365,20 @@ handleMatSelectEnterIndex(
   event.preventDefault();
   event.stopPropagation();
 
-  // If dropdown is open, let user select an option
+  // Dropdown is open: allow MatSelect to select highlighted option
   if (select.panelOpen) {
     return;
   }
 
   const value = this.details.at(rowIndex).get(controlName)?.value;
 
+  // No value: open dropdown
   if (value === null || value === undefined || value === '' || value === 0) {
     select.open();
     return;
   }
 
+  // Value already selected: move to next field
   this.focusNextRegd(select);
 }
  @ViewChild('unitSelect') unitSelect!: ElementRef;
@@ -328,6 +388,13 @@ handleMatSelectEnterIndex(
 @ViewChildren('rowNarrationSelect') rowNarrationSelect!: QueryList<ElementRef>;
 @ViewChild('saveBtn')
 saveBtn!: ElementRef<HTMLButtonElement>;
+@ViewChild('paymentReceipVoucherType')
+paymentReceipVoucherType!: MatSelect;
+focusVoucherType(): void {
+  setTimeout(() => {
+    this.paymentReceipVoucherType?.focus();
+  }, 200);
+}
  showSpiner = true;
   submit = false ;
   companyId:any;
@@ -356,6 +423,9 @@ activeNarrationRow: number | null = null;
 filteredLists: { [key: string]: any[] } = {};
 rowSearchCtrls: FormControl[] = [];
 filteredRowAccounts: any[][] = [];
+savedVoucherNo: string = '';
+savedHeadingId: number = 0;
+
   constructor(@Inject(MAT_DIALOG_DATA) public data:any,private fb: FormBuilder,private http:AllApiService,private cRouter:ActivatedRoute,
   private router: Router,private ngZone: NgZone,public dialog: MatDialog,
   private snackBar: MatSnackBar,
@@ -375,7 +445,8 @@ filteredRowAccounts: any[][] = [];
 
   this.makeForm();
   this.watchDateChange();
-  this.watchVoucherType();
+  // this.watchVoucherType();
+  this.getHeading();
 
   this.addRow();   // create first row
 
@@ -647,6 +718,13 @@ onVoucherEnter(select: MatSelect, event?: KeyboardEvent) {
     this.focusNextRegd(select);
   }, 0);
 }
+onVoucherInputEnter(
+  input: HTMLInputElement,
+  event: Event
+) {
+  event.preventDefault();
+  this.focusNextInput(input);
+}
 handleTitleCase(event: KeyboardEvent, controlName: string) {
   const control = this.addEditForm.get(controlName);
   if (!control) return;
@@ -833,14 +911,114 @@ formatToDDMMYYYY(dateStr: string | Date): string {
 
 
  
+// updateData(): void {
+//   this.showSpiner = true;
+
+//   this.http.getAllDataId(ApiUrl.getPayentById, this.PaymentReceiptId)
+//     .subscribe({
+//       next: (res: any) => {
+//         if (res?.success && res.data?.PaymentReceipts?.length) {
+//           const data = res.data.PaymentReceipts[0];
+
+//           // Reformat receiptDate to dd-MM-yyyy
+//           const formattedDate = data.ReceiptDate;
+
+//           this.addEditForm.patchValue({
+//             paymentReceiptId: data.PaymentReceiptId,
+//             accountName: data.AccountName,
+//             receiptDate: formattedDate, // always dd-MM-yyyy
+//             dayName: data.DayName,
+//             paymentReceipVoucherType:data.paymentReceipVoucherType,
+//             voucherNo: data.VoucherNo,
+//             narrationForSingleAccount: data.NarrationForSingleAccount,
+//             companyId: data.CompanyId
+//           });
+
+//           this.details.clear();
+
+//           // data.Details.forEach((x: any) => {
+//           //   this.details.push(
+//           //     this.createDetailRow({
+//           //       accountId: x.AccountId,
+//           //       station: x.Station,
+//           //       narration: x.Narration,
+//           //       amount: x.Amount,
+//           //       crOrDr: x.CrOrDr
+//           //     })
+//           //   );
+//           // });
+
+//           data.Details.forEach((x: any) => {
+
+//   this.details.push(this.createDetailRow({
+//     accountId: x.AccountId,
+//     station: x.Station,
+//     narration: x.Narration,
+//     amount: x.Amount,
+//     crOrDr: x.CrOrDr
+//   }));
+
+//   const index = this.details.length - 1;
+
+//   this.rowSearchCtrls[index] = new FormControl('');
+
+//   this.filteredRowAccounts[index] = [...this.listOfSale];
+
+//   this.rowSearchCtrls[index].valueChanges.subscribe(value => {
+
+//     const search = (value || '').toLowerCase();
+
+//     this.filteredRowAccounts[index] = this.listOfSale.filter(a =>
+//       (a.accountName || '').toLowerCase().includes(search)
+//     ).sort((a: any, b: any) => {
+
+//       const aName = (a.accountName || '').toLowerCase();
+//       const bName = (b.accountName || '').toLowerCase();
+
+//       // Items starting with the search text come first
+//       const aStarts = aName.startsWith(search);
+//       const bStarts = bName.startsWith(search);
+
+//       if (aStarts && !bStarts) return -1;
+//       if (!aStarts && bStarts) return 1;
+
+//       // Then alphabetical order
+//       return aName.localeCompare(bName);
+//     });
+
+//   });
+
+// });
+//         }
+//         this.showSpiner = false;
+//         this.cdr.detectChanges();
+//       },
+//       error: (err) => {
+//         console.error(err);
+//         this.showSpiner = false;
+//         this.cdr.detectChanges();
+//       }
+//     });
+// }
+
+
 updateData(): void {
   this.showSpiner = true;
 
   this.http.getAllDataId(ApiUrl.getPayentById, this.PaymentReceiptId)
     .subscribe({
       next: (res: any) => {
+
         if (res?.success && res.data?.PaymentReceipts?.length) {
+
           const data = res.data.PaymentReceipts[0];
+
+          // SAVE ORIGINAL VOUCHER DETAILS
+          this.savedVoucherNo = data.VoucherNo || '';
+
+          this.savedHeadingId = Number(
+            data.paymentReceipVoucherType
+          );
 
           // Reformat receiptDate to dd-MM-yyyy
           const formattedDate = data.ReceiptDate;
@@ -848,8 +1026,9 @@ updateData(): void {
           this.addEditForm.patchValue({
             paymentReceiptId: data.PaymentReceiptId,
             accountName: data.AccountName,
-            receiptDate: formattedDate, // always dd-MM-yyyy
+            receiptDate: formattedDate,
             dayName: data.DayName,
+            paymentReceipVoucherType: data.paymentReceipVoucherType,
             voucherNo: data.VoucherNo,
             narrationForSingleAccount: data.NarrationForSingleAccount,
             companyId: data.CompanyId
@@ -857,63 +1036,52 @@ updateData(): void {
 
           this.details.clear();
 
-          // data.Details.forEach((x: any) => {
-          //   this.details.push(
-          //     this.createDetailRow({
-          //       accountId: x.AccountId,
-          //       station: x.Station,
-          //       narration: x.Narration,
-          //       amount: x.Amount,
-          //       crOrDr: x.CrOrDr
-          //     })
-          //   );
-          // });
-
           data.Details.forEach((x: any) => {
 
-  this.details.push(this.createDetailRow({
-    accountId: x.AccountId,
-    station: x.Station,
-    narration: x.Narration,
-    amount: x.Amount,
-    crOrDr: x.CrOrDr
-  }));
+            this.details.push(this.createDetailRow({
+              accountId: x.AccountId,
+              station: x.Station,
+              narration: x.Narration,
+              amount: x.Amount,
+              crOrDr: x.CrOrDr
+            }));
 
-  const index = this.details.length - 1;
+            const index = this.details.length - 1;
 
-  this.rowSearchCtrls[index] = new FormControl('');
+            this.rowSearchCtrls[index] = new FormControl('');
 
-  this.filteredRowAccounts[index] = [...this.listOfSale];
+            this.filteredRowAccounts[index] = [...this.listOfSale];
 
-  this.rowSearchCtrls[index].valueChanges.subscribe(value => {
+            this.rowSearchCtrls[index].valueChanges.subscribe(value => {
 
-    const search = (value || '').toLowerCase();
+              const search = (value || '').toLowerCase();
 
-    this.filteredRowAccounts[index] = this.listOfSale.filter(a =>
-      (a.accountName || '').toLowerCase().includes(search)
-    ).sort((a: any, b: any) => {
+              this.filteredRowAccounts[index] = this.listOfSale.filter(a =>
+                (a.accountName || '').toLowerCase().includes(search)
+              ).sort((a: any, b: any) => {
 
-      const aName = (a.accountName || '').toLowerCase();
-      const bName = (b.accountName || '').toLowerCase();
+                const aName = (a.accountName || '').toLowerCase();
+                const bName = (b.accountName || '').toLowerCase();
 
-      // Items starting with the search text come first
-      const aStarts = aName.startsWith(search);
-      const bStarts = bName.startsWith(search);
+                const aStarts = aName.startsWith(search);
+                const bStarts = bName.startsWith(search);
 
-      if (aStarts && !bStarts) return -1;
-      if (!aStarts && bStarts) return 1;
+                if (aStarts && !bStarts) return -1;
+                if (!aStarts && bStarts) return 1;
 
-      // Then alphabetical order
-      return aName.localeCompare(bName);
-    });
+                return aName.localeCompare(bName);
+              });
 
-  });
+            });
 
-});
+          });
+
         }
+
         this.showSpiner = false;
         this.cdr.detectChanges();
       },
+
       error: (err) => {
         console.error(err);
         this.showSpiner = false;
@@ -921,7 +1089,6 @@ updateData(): void {
       }
     });
 }
-
 
 watchVoucherType() {
   this.addEditForm.get('voucherNo')?.valueChanges.subscribe(type => {
@@ -1066,32 +1233,129 @@ onAccountChange(index: number) {
   });
 
 }
-makeForm() {
 
-   const today = new Date();
+
+
+getHeading() {
+  this.http
+    .getAllDataId(
+      ApiUrl.getPaymentReceiptHeadingByCompanyId,
+      this.companyId
+    )
+    .subscribe({
+      next: (res: any) => {
+
+        const data = Array.isArray(res)
+          ? res
+          : Array.isArray(res?.data)
+            ? res.data
+            : [];
+
+        this.listOfHeading = data
+          .filter((x: any) =>
+            Number(x.companyId) === Number(this.companyId)
+          )
+          .sort((a: any, b: any) =>
+            (a.invoiceHeading || '').localeCompare(
+              b.invoiceHeading || ''
+            )
+          );
+
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.error('Payment Receipt Heading Error:', err);
+        this.listOfHeading = [];
+        this.cdr.detectChanges();
+      }
+    });
+}
+
+
+
+
+onPaymentHeadingChange(headingId: number) {
+
+  const selectedHeading = this.listOfHeading.find(
+    (x: any) =>
+      Number(x.paymentReceiptHeadingId) === Number(headingId)
+  );
+
+  if (!selectedHeading) return;
+
+  // Edit mode: original saved heading
+  if (
+    this.isEditMode &&
+    Number(headingId) === this.savedHeadingId
+  ) {
+    this.addEditForm.get('voucherNo')?.setValue(
+      this.savedVoucherNo
+    );
+  } else {
+
+    // Other heading: show its automatic number
+    this.setAutomaticVoucherNo(selectedHeading);
+  }
+
+  // Payment = DR, Receipt = CR
+  const name = (selectedHeading.invoiceHeading || '').toLowerCase();
+
+  const crOrDr = name.includes('receipt') ? 'CR' : 'DR';
+
+  this.details.controls.forEach((row: any) => {
+    row.get('crOrDr')?.setValue(crOrDr);
+  });
+}
+
+setAutomaticVoucherNo(heading: any) {
+
+  if (Number(heading.permission) === 1) {
+
+    const nextNumber = Number(
+      heading.currentNumber ||
+      heading.startingNumber ||
+      1
+    );
+
+    const voucherNo =
+      `${heading.prefix || ''}${nextNumber}${heading.suffix || ''}`;
+
+    this.addEditForm.get('voucherNo')?.setValue(voucherNo);
+
+  } else {
+    this.addEditForm.get('voucherNo')?.setValue('');
+  }
+}
+
+
+
+makeForm() {
+  const today = new Date();
 
   const mm = String(today.getMonth() + 1).padStart(2, '0');
   const dd = String(today.getDate()).padStart(2, '0');
   const yyyy = today.getFullYear();
 
   const formattedDate = `${dd}-${mm}-${yyyy}`;
-  const dayName = today.toLocaleDateString('en-US', { weekday: 'long' });
+  const dayName = today.toLocaleDateString('en-US', {
+    weekday: 'long'
+  });
 
   this.addEditForm = this.fb.group({
 
     paymentReceiptId: [0],
+    paymentReceipVoucherType: [null, Validators.required],
     companyId: [this.companyId],
 
     accountName: ['', Validators.required],
-    receiptDate: [formattedDate],   // correct format
+    receiptDate: [formattedDate],
     dayName: [dayName],
-     voucherNo: ['Receipt'],  // <-- default selection
+    voucherNo: [''],
     narrationForSingleAccount: [''],
 
     details: this.fb.array([])
 
   });
-
 }
 
 get details(): FormArray {
@@ -1101,28 +1365,25 @@ get details(): FormArray {
 
 
 createDetailRow(data?: any): FormGroup {
-const voucherType = this.addEditForm?.get('voucherNo')?.value;
 
- const defaultType = voucherType === 'Receipt' ? 'CR' : 'DR';
+  const headingId = this.addEditForm?.get('paymentReceipVoucherType')?.value;
+
+  const selectedHeading = this.listOfHeading.find(
+    (x: any) =>
+      Number(x.paymentReceiptHeadingId) === Number(headingId)
+  );
+
+  const heading = (selectedHeading?.invoiceHeading || '').toLowerCase();
+
+  const defaultType = heading.includes('receipt') ? 'CR' : 'DR';
+
   return this.fb.group({
-
     accountId: [data?.accountId || ''],
     station: [data?.station || ''],
     narration: [data?.narration || ''],
-  amount: [
-      data?.amount ?? '',
-       [
-    Validators.required
-  ]
-      // [
-      //   Validators.required,
-      //   Validators.pattern(/^-?(?!0(\.0+)?$)\d+(\.\d+)?$/)
-      // ]
-    ],
-    crOrDr: [data?.crOrDr ?? defaultType]  
-
+    amount: [data?.amount ?? '', Validators.required],
+    crOrDr: [data?.crOrDr ?? defaultType]
   });
-
 }
 
 
@@ -1208,70 +1469,178 @@ setNarration(index: number, event: any) {
   this.details.at(index).get('narration')?.setValue(value);
 
 }
+
+
+focusPreviousInput(event: KeyboardEvent): void {
+  const current = event.currentTarget as HTMLElement;
+
+  setTimeout(() => {
+    const form = current.closest('form');
+    if (!form) return;
+
+    const elements = Array.from(
+      form.querySelectorAll(`
+        input:not([disabled]):not([readonly]),
+        textarea:not([disabled]):not([readonly]),
+        .mat-mdc-select,
+        button:not([disabled])
+      `)
+    ).filter((el: any) => el.offsetParent !== null) as HTMLElement[];
+
+    const index = elements.indexOf(current);
+
+    if (index > 0) {
+      elements[index - 1].focus();
+    }
+  }, 0);
+}
+
 onSubmit() {
   this.submit = true;
 
   if (this.addEditForm.invalid) {
-    const firstInvalid = document.querySelector('.ng-invalid') as HTMLElement;
-    if (firstInvalid) firstInvalid.focus();
+    this.addEditForm.markAllAsTouched();
+
+    const firstInvalid = document.querySelector(
+      '.ng-invalid:not(form)'
+    ) as HTMLElement;
+
+    firstInvalid?.focus();
     return;
   }
 
-  const payload = this.addEditForm.value;
-const selectedAccount = this.addEditForm.get('accountName')?.value;
-  this.http.addEditData(ApiUrl.addEditPaymentReceipt, payload)
-    .subscribe({
-      next: (res: any) => {
-        if (res?.success) {
-          this.snackBar.open('Payment / Receipt saved successfully', 'Close', {
+  const selectedAccount = this.addEditForm.get('accountName')?.value;
+
+  // Take the current voucher number from textbox.
+  // Do not force the previously saved voucher number here.
+  const currentVoucherNo =
+    this.addEditForm.get('voucherNo')?.value;
+
+  const payload = {
+    ...this.addEditForm.getRawValue(),
+
+    paymentReceiptId: Number(
+      this.addEditForm.get('paymentReceiptId')?.value || 0
+    ),
+
+    paymentReceipVoucherType: Number(
+      this.addEditForm.get('paymentReceipVoucherType')?.value
+    ),
+
+    companyId: Number(this.companyId),
+
+    // Save exactly what is currently displayed/entered
+    voucherNo: currentVoucherNo
+  };
+
+  console.log('Payment Receipt Payload:', payload);
+
+  this.http.addEditData(
+    ApiUrl.addEditPaymentReceipt,
+    payload
+  ).subscribe({
+    next: (res: any) => {
+
+      if (res?.success) {
+
+        const generatedVoucherNo =
+          res?.voucherNo ||
+          res?.VoucherNo ||
+          res?.data?.voucherNo ||
+          res?.data?.VoucherNo ||
+          '';
+
+        if (generatedVoucherNo) {
+          this.addEditForm.get('voucherNo')?.setValue(
+            generatedVoucherNo
+          );
+        }
+
+        this.snackBar.open(
+          res?.message || 'Payment / Receipt saved successfully',
+          'Close',
+          {
             duration: 3000,
             horizontalPosition: 'center',
             verticalPosition: 'top',
             panelClass: ['snackbar-success']
-          });
+          }
+        );
 
-          // Get current date and day
-          const today = new Date();
-          const mm = String(today.getMonth() + 1).padStart(2, '0');
-          const dd = String(today.getDate()).padStart(2, '0');
-          const yyyy = today.getFullYear();
-          const formattedDate = `${mm}-${dd}-${yyyy}`;
-          const dayName = today.toLocaleDateString('en-US', { weekday: 'long' });
+        // Current date and day
+        const today = new Date();
 
-          // Reset form with defaults
-          this.addEditForm.reset({
-            paymentReceiptId: 0,
-            companyId: this.companyId,
-            accountName: selectedAccount,
-            receiptDate: formattedDate,
-            dayName: dayName,
-            voucherNo: 'Receipt',
-            narrationForSingleAccount: ''
-          });
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        const yyyy = today.getFullYear();
 
-          // Clear and add first empty detail row
-          this.details.clear();
-          this.addRow();
+        const formattedDate = `${mm}-${dd}-${yyyy}`;
 
-          // Refresh dropdown list without leaving page
-          this.getAllData();
-          this.getAllSale();
+        const dayName = today.toLocaleDateString(
+          'en-US',
+          { weekday: 'long' }
+        );
 
-        } else {
-          this.snackBar.open('Something went wrong!', 'Close', {
-            duration: 3000,
-            panelClass: ['snackbar-error']
-          });
-        }
-      },
-      error: () => {
-        this.snackBar.open('Server error occurred', 'Close', {
-          duration: 3000,
-          panelClass: ['snackbar-error']
+        // Reset form
+        this.addEditForm.reset({
+          paymentReceiptId: 0,
+          paymentReceipVoucherType: null,
+          companyId: this.companyId,
+          accountName: selectedAccount,
+          receiptDate: formattedDate,
+          dayName: dayName,
+          voucherNo: '',
+          narrationForSingleAccount: ''
         });
+
+        // Reset saved edit values
+        this.savedVoucherNo = '';
+        this.savedHeadingId = 0;
+
+        // Clear details and add one empty row
+        this.details.clear();
+        this.addRow();
+        this.focusVoucherType();
+
+        // Refresh data
+        this.getAllData();
+        this.getAllSale();
+
+      } else {
+
+        this.snackBar.open(
+          res?.message || 'Something went wrong!',
+          'Close',
+          {
+            duration: 3000,
+            horizontalPosition: 'center',
+            verticalPosition: 'top',
+            panelClass: ['snackbar-error']
+          }
+        );
+
       }
-    });
+    },
+
+    error: (err: any) => {
+
+      console.error('Payment / Receipt Save Error:', err);
+
+      this.snackBar.open(
+        err?.error?.message || 'Server error occurred',
+        'Close',
+        {
+          duration: 3000,
+          horizontalPosition: 'center',
+          verticalPosition: 'top',
+          panelClass: ['snackbar-error']
+        }
+      );
+
+    }
+  });
 }
+
 
 
 

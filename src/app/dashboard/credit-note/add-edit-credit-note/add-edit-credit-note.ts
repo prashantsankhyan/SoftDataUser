@@ -2575,6 +2575,8 @@ console.log('Original Invoice No:', this.originalInvoiceNo);
 
               transportNameManual:
                 d.TransportNameManual ?? '',
+                creditNoteRemarks:
+                d.CreditNoteRemarks ?? '',
 
               shippingBillNo:
                 d.ShippingBillNo ?? '',
@@ -3230,6 +3232,7 @@ makeForm(): void {
     shipTo: [0],
     transport: [0],
     transportNameManual: [''],
+    creditNoteRemarks:[''],
 
     shippingBillNo: [''],
     grNo: [''],

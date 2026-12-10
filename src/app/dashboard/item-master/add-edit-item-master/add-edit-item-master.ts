@@ -354,6 +354,9 @@ filteredLists: { [key: string]: any[] } = {};
   if (this.itemId) {
     this.updateData();
   }
+  setTimeout(() => {
+    this.itemNameRef?.nativeElement.focus();
+  }, 300);
 }
   ngOnInit(): void {
     this.companyId = JSON.parse(localStorage.getItem('loggedUser') || '{}').companyId;
@@ -366,6 +369,9 @@ filteredLists: { [key: string]: any[] } = {};
    
    
     this.makeForm();
+    setTimeout(() => {
+  this.itemNameRef?.nativeElement.focus();
+}, 300);
       this.addEditForm.get('openingStock')?.valueChanges.subscribe(() => {
     this.calculateOpeningStockValue();
   });
@@ -582,15 +588,67 @@ this.filteredLists['itemGroup'] = [...this.listOfItmeGorup];
 }
 
 
+// checkDuplicateOnBlur() {
+//   const control = this.addEditForm.get('itemName');
+
+//   if (!control) return;
+
+//   let value = control.value || '';
+
+//   // remove extra spaces
+//   value = value.replace(/\s+/g, ' ').trim();
+
+//   control.setValue(value, { emitEvent: false });
+
+//   if (!value) {
+//     this.isAccountExists = false;
+
+//     const errors = { ...(control.errors || {}) };
+//     delete errors['duplicate'];
+
+//     control.setErrors(
+//       Object.keys(errors).length ? errors : null
+//     );
+
+//     return;
+//   }
+
+//   this.http.getAllDataByThreId(
+//     ApiUrl.alreadyExistItemMaster,
+//     this.companyId,
+//     value,
+//     this.itemId || 0
+//   )
+//   .subscribe((res: any) => {
+
+//     const exists = res?.data?.existsData === true;
+
+//     this.isAccountExists = exists;
+
+//     const errors = { ...(control.errors || {}) };
+
+//     if (exists) {
+//       errors['duplicate'] = true;
+//     } else {
+//       delete errors['duplicate'];
+//     }
+
+//     control.setErrors(
+//       Object.keys(errors).length ? errors : null
+//     );
+
+//     control.markAsTouched();
+
+//     // IMPORTANT
+//     this.cdr.detectChanges();
+//   });
+// }
 checkDuplicateOnBlur() {
   const control = this.addEditForm.get('itemName');
 
   if (!control) return;
 
-  let value = control.value || '';
-
-  // remove extra spaces
-  value = value.replace(/\s+/g, ' ').trim();
+  let value = (control.value || '').replace(/\s+/g, ' ').trim();
 
   control.setValue(value, { emitEvent: false });
 
@@ -612,8 +670,7 @@ checkDuplicateOnBlur() {
     this.companyId,
     value,
     this.itemId || 0
-  )
-  .subscribe((res: any) => {
+  ).subscribe((res: any) => {
 
     const exists = res?.data?.existsData === true;
 
@@ -631,9 +688,12 @@ checkDuplicateOnBlur() {
       Object.keys(errors).length ? errors : null
     );
 
-    control.markAsTouched();
+    if (exists) {
+      setTimeout(() => {
+        this.itemNameRef.nativeElement.focus();
+      }, 100);
+    }
 
-    // IMPORTANT
     this.cdr.detectChanges();
   });
 }

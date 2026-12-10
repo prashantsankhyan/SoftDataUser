@@ -109,3 +109,28 @@
   }
 }
 
+
+.ledger-table tbody tr.ledger-row {
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.ledger-table tbody tr.ledger-row:hover {
+  background-color: #e3f2fd !important;
+  box-shadow: inset 4px 0 0 #1976d2;
+}
+
+.ledger-table tbody tr.ledger-row:hover td {
+  color: #0d47a1;
+}
+
+/* Opening Balance */
+.ledger-table tbody tr.opening-balance {
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.ledger-table tbody tr.opening-balance:hover {
+  background-color: #fff3cd !important;
+  box-shadow: inset 4px 0 0 #ffc107;
+}

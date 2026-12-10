@@ -141,6 +141,11 @@ const routes: Routes = [
         loadChildren:()=>import('./credit-note-heading/credit-note-heading-module').then(m=>m.CreditNoteHeadingModule)
     },
 
+     {
+        path:'paymentReceiptHeading',
+        loadChildren:()=>import('./payment-receipt-heading/payment-receipt-heading-module').then(m=>m.PaymentReceiptHeadingModule)
+    },
+
     
      
     ]

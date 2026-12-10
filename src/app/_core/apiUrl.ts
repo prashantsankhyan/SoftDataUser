@@ -115,6 +115,13 @@ deleteNarration:'SoftDataAPI/delete-narration',
 
 
  ///payment Receipt voucher//
+
+
+ addEditPaymentReceiptHeading:'SoftDataAPI/add-edit-payment-receipt-heading',
+ getPaymentReceiptHeadingByCompanyId:'SoftDataAPI/get-all-payment-receipt-heading-by-company-id',
+ editPaymentreacedpitHeading:'SoftDataAPI/get-payment-receipt-heading-by-id',
+ deletePaymentReceiptHeading:'SoftDataAPI/delete-payment-receipt-heading',
+
  getPaymentReciptVoucherCompanyId:'SoftDataAPI/get-payment-receipt-by-company',
  addEditPaymentReceipt:'SoftDataAPI/add-edit-payment-receipt',
  getPayentById:'SoftDataAPI/get-payment-receipt-by-id',

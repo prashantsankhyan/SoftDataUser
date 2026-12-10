@@ -12,6 +12,10 @@ import { AddEditSale } from '../sale-master/add-edit-sale/add-edit-sale';
 import { NgxPrintModule } from 'ngx-print';
 import * as ExcelJS from 'exceljs';
 import * as FileSaver from 'file-saver';
+import { AddEditDabitNote } from '../dabit-note/add-edit-dabit-note/add-edit-dabit-note';
+import { AddEditCreditNote } from '../credit-note/add-edit-credit-note/add-edit-credit-note';
+import { AddEditJournalVoucher } from '../journal-voucher/add-edit-journal-voucher/add-edit-journal-voucher';
+import { AddEditPurchaseMaster } from '../purchase-master/add-edit-purchase-master/add-edit-purchase-master';
 @Component({
   selector: 'app-account-name-ledger',
   imports: [CommonModule, MaterialModule, ReactiveFormsModule, FormsModule,NgxPrintModule],
@@ -264,76 +268,102 @@ formatDateInput(type: 'from' | 'to') {
     this.toDate = formatted;
   }
 }
+
 getPaymentReceiptDataByAccountId(id: number) {
   this.showSpinner = true;
   this.cdr.detectChanges();
 
-  // ✅ USE HERE
-let params: any = {
-  searchText: this.ledgerSearchText || null,
-  fromDate: this.convertToApiDate(this.fromDate),
-  toDate: this.convertToApiDate(this.toDate)
-};
+  const params: any = {
+    searchText: this.ledgerSearchText?.trim() || null,
+    fromDate: this.convertToApiDate(this.fromDate),
+    toDate: this.convertToApiDate(this.toDate)
+  };
+
   this.api.getWithParams(
     `${ApiUrl.getDataBaseOfAccountPaymentReceipt}/${id}`,
     params
   ).subscribe({
     next: (res: any) => {
+
       if (!res?.success || !res.data) {
         this.listOfReceiptData = [];
+        this.openingBalance = 0;
+        this.closingBalance = 0;
+        this.totalCR = 0;
+        this.totalDR = 0;
         return;
       }
 
-      let ledger;
+      let ledger: any;
+
       try {
         ledger = typeof res.data === 'string'
           ? JSON.parse(res.data)
           : res.data;
-      } catch (e) {
-        console.error("JSON Parsing Error", e);
+      } catch (error) {
+        console.error('JSON Parsing Error:', error);
         return;
       }
 
-      this.openingBalance = ledger.opBalance || 0;
       this._id = ledger._id || 0;
-      this.openingType = (ledger.openingBalanceType || '').toUpperCase();
       this.accountName = ledger.accountName || '';
-      this.closingBalance = ledger.clsBalance || 0;
-      this.closingType = ledger.closingBalanceType || '';
 
-      this.listOfReceiptData = ledger.Details || [];
+      this.openingBalance = Number(ledger.opBalance) || 0;
+      this.openingType = (ledger.openingBalanceType || 'DR').toUpperCase();
+
+      this.closingBalance = Number(ledger.clsBalance) || 0;
+      this.closingType = (ledger.closingBalanceType || 'DR').toUpperCase();
+
+      // Opening row is already displayed separately in HTML.
+      // So remove it from the transaction list.
+      const allDetails = Array.isArray(ledger.Details)
+        ? ledger.Details
+        : [];
+
+      this.listOfReceiptData = allDetails.filter(
+        (item: any) => item.SourceType !== 'OPENING'
+      );
 
       this.calculateTotals(this.listOfReceiptData);
     },
-    error: (err:any) => {
+
+    error: (err: any) => {
       console.error('API Error:', err);
       this.showSpinner = false;
       this.cdr.detectChanges();
     },
+
     complete: () => {
       this.showSpinner = false;
       this.cdr.detectChanges();
     }
   });
 }
-  calculateTotals(data: any[]) {
-    this.totalCR = 0;
-    this.totalDR = 0;
 
-    // 1. Calculate using Opening Balance
-    const opening = Number(this.openingBalance) || 0;
-    if (this.openingType === 'CR') {
-      this.totalCR += opening;
-    } else {
-      this.totalDR += opening;
-    }
+ 
+calculateTotals(data: any[]) {
 
-    // 2. Calculate using the new Debit/Credit columns from SQL
-    data.forEach(item => {
-      this.totalDR += Number(item.Debit || 0);
-      this.totalCR += Number(item.Credit || 0);
-    });
+  this.totalCR = 0;
+  this.totalDR = 0;
+
+  // Opening Balance
+  const opening = Number(this.openingBalance) || 0;
+
+  if (this.openingType === 'CR') {
+    this.totalCR += opening;
+  } else {
+    this.totalDR += opening;
   }
+
+  // Other Ledger Transactions
+  data.forEach((item: any) => {
+
+    this.totalDR += Number(item.Debit) || 0;
+    this.totalCR += Number(item.Credit) || 0;
+
+  });
+}
+
 
   // Helper methods for Template
   getAbsValue(value: number): number {
@@ -378,46 +408,185 @@ let params: any = {
 
 
 
+
+// addEditPayment(data?: any) {
+
+//   if (!data) return;
+
+//   this._id = data.AccountId;
+
+//   // SALE INVOICE
+//   if (data.SourceType === 'SALE') {
+
+//     const dialogData = {
+//       ...data,
+//       saleInvoiceId: data.RefId
+//     };
+
+//     const dialogRef = this.dialog.open(AddEditSale, {
+//       width: '95vw',
+//       maxWidth: '1500px',
+//       maxHeight: '100vh',
+//       data: dialogData
+//     });
+
+//     dialogRef.afterClosed().subscribe(result => {
+//       if (result) {
+//         this.getPaymentReceiptDataByAccountId(this._id);
+//       }
+//     });
+
+//     return;
+//   }
+
+//   // PAYMENT / RECEIPT
+//   if (data.SourceType === 'PAYMENTRECEIPT') {
+
+//     const dialogRef = this.dialog.open(AddEditPaymentReceipt, {
+//       width: '80vw',
+//       maxWidth: '1200px',
+//       maxHeight: '100vh',
+//       data: data
+//     });
+
+//     dialogRef.afterClosed().subscribe(result => {
+//       if (result) {
+//         this.getPaymentReceiptDataByAccountId(this._id);
+//       }
+//     });
+
+//     return;
+//   }
+
+//   // Other voucher types are not connected to edit dialogs yet.
+//   console.log('Voucher details:', data);
+//   alert('Edit screen is not configured for ' + data.VoucherType);
+// }
+
 addEditPayment(data?: any) {
-  this._id = data.AccountId
 
-  let saleInvoiceId = data.RefId    
+  if (!data) return;
 
-  let Sale = data.VoucherNo 
+  this._id = data.AccountId;
 
-  if(Sale == 'Sale'){
-    const dialogData = {
-    ...data,       // spread existing data if any
-    saleInvoiceId: saleInvoiceId  // explicitly include _id
-  };
-   const dialogRef = this.dialog.open(AddEditSale, {
+  let dialogRef: any;
+
+  // SALE INVOICE
+  if (data.SourceType === 'SALE') {
+
+    dialogRef = this.dialog.open(AddEditSale, {
+      width: '95vw',
+      maxWidth: '1500px',
+      maxHeight: '100vh',
+      data: {
+        ...data,
+        saleInvoiceId: data.RefId
+      }
+    });
+
+  }
+  
+  // PURCHASE INVOICE
+else if (data.SourceType === 'PURCHASE') {
+
+  dialogRef = this.dialog.open(AddEditPurchaseMaster, {
     width: '95vw',
     maxWidth: '1500px',
-    data: dialogData
-  });
-
-  dialogRef.afterClosed().subscribe(result => {
-    if (result) {
-       this.getPaymentReceiptDataByAccountId(this._id)
+    maxHeight: '100vh',
+    data: {
+      ...data,
+      purchaseInvoiceId: data.RefId
     }
   });
-  }
-  else{
- const dialogRef = this.dialog.open(AddEditPaymentReceipt, {
-    width: '80vw',
-    maxWidth: '1200px',
-    data: data || null
-  });
 
-  dialogRef.afterClosed().subscribe(result => {
-    if (result) {
-        this.getPaymentReceiptDataByAccountId(this._id)
-    }
-  });
-  }
-
- 
 }
+
+  // PAYMENT / RECEIPT
+  else if (data.SourceType === 'PAYMENTRECEIPT') {
+
+    dialogRef = this.dialog.open(AddEditPaymentReceipt, {
+      width: '80vw',
+      maxWidth: '1200px',
+      maxHeight: '100vh',
+      data: {
+        ...data,
+        PaymentReceiptId: data.PaymentReceiptId || data.RefId
+      }
+    });
+
+  }
+
+  // DEBIT NOTE
+  else if (data.SourceType === 'DEBITNOTE') {
+
+    // Open Debit Note component here
+    // Replace AddEditDebitNote with your actual component
+
+    dialogRef = this.dialog.open(AddEditDabitNote, {
+      width: '95vw',
+      maxWidth: '1500px',
+      maxHeight: '100vh',
+      data: {
+        ...data,
+        dabitNoteId: data.RefId
+      }
+    });
+
+  }
+
+  // CREDIT NOTE
+  else if (data.SourceType === 'CREDITNOTE') {
+
+    // Open Credit Note component here
+    // Replace AddEditCreditNote with your actual component
+
+    dialogRef = this.dialog.open(AddEditCreditNote, {
+      width: '95vw',
+      maxWidth: '1500px',
+      maxHeight: '100vh',
+      data: {
+        ...data,
+        creditNoteForPurchaseId: data.RefId
+      }
+    });
+
+  }
+
+  // JOURNAL
+  else if (data.SourceType === 'JOURNAL') {
+
+    // Open Journal component here
+    // Replace AddEditJournal with your actual component
+
+    dialogRef = this.dialog.open(AddEditJournalVoucher, {
+      width: '90vw',
+      maxWidth: '1300px',
+      maxHeight: '100vh',
+      data: {
+        ...data,
+        genralVoucherId: data.RefId
+      }
+    });
+
+  }
+
+  else if (data.SourceType === 'OPENING') {
+    alert('Opening Balance cannot be edited from here.');
+    return;
+  }
+
+  else {
+    alert('Edit screen not configured for ' + data.SourceType);
+    return;
+  }
+
+  dialogRef.afterClosed().subscribe((result: any) => {
+    if (result) {
+      this.getPaymentReceiptDataByAccountId(this._id);
+    }
+  });
+}
+
 
 formatExcelDate(date: any): string {
   if (!date) return '';

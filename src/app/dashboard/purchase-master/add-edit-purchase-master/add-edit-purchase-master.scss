@@ -1707,3 +1707,12 @@ formControlName[roundAndTotal] {
   }
 
 }
+
+.purchase-remarks {
+  height: 55px;
+  min-height: 55px;
+  max-height: 55px;
+  resize: none;
+  line-height: 17px;
+  padding: 4px 7px;
+}

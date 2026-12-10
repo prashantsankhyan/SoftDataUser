@@ -239,9 +239,19 @@
  formControlName="shippingBillNo" (blur)="formatDateInput($event)"   />
       </div>
 
-       <div class="col-md-2 mt-1">
+       <div class="col-md-3 mt-1">
     <label class="form-label">Vehicle</label>
-    <input type="text" class="form-control format" id="shippingBillNo" formControlName="vehicle">
+    <input type="text" class="form-control format"  formControlName="vehicle">
+  </div>
+  <div class="col-md-3 mt-1">
+    <label class="form-label">Purchase Remarks</label>
+   <textarea
+  class="form-control format purchase-remarks"
+  id="shippingBillNo"
+  formControlName="purchaseRemarks"
+  rows="3"
+  >
+</textarea>
   </div>
 
      

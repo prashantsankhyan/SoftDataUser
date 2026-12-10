@@ -1,0 +1,130 @@
+
+<div class="container-fluid">
+
+  <mat-dialog-content>
+
+    <form [formGroup]="addEditForm" (ngSubmit)="onSubmit()">
+
+      <!-- Invoice Heading -->
+    <div class="mb-2">
+  <label class="form-label">Invoice Heading *</label>
+
+  <select
+    class="form-select mt-2"
+    formControlName="invoiceHeading">
+
+    <option value="">Select Payment / Receipt</option>
+    <option value="Payment">Payment</option>
+    <option value="Receipt">Receipt</option>
+
+  </select>
+
+  <div
+    class="text-danger mt-1"
+    *ngIf="addEditForm.get('invoiceHeading')?.invalid &&
+    (addEditForm.get('invoiceHeading')?.touched || submit)">
+    Please select Payment or Receipt.
+  </div>
+</div>
+
+      <!-- Prefix -->
+      <div class="mb-2">
+        <label>Prefix</label>
+
+        <input
+          type="text"
+          class="form-control mt-2"
+          formControlName="prefix"
+          placeholder="Enter Prefix"
+          (keydown)="handleTitleCase($event, 'prefix')"
+        />
+      </div>
+
+      <!-- Suffix -->
+      <div class="mb-2">
+        <label>Suffix</label>
+
+        <input
+          type="text"
+          class="form-control mt-2"
+          formControlName="suffix"
+          placeholder="Enter Suffix"
+          (keydown)="handleTitleCase($event, 'suffix')"
+        />
+      </div>
+
+      <!-- Starting Number -->
+      <div class="mb-2">
+        <label>Starting Number</label>
+
+        <input
+          type="number"
+          class="form-control mt-2"
+          formControlName="startingNumber"
+          placeholder="Enter Starting Number"
+        />
+      </div>
+
+      <!-- Current Number -->
+      <div class="mb-2">
+        <label>Current Number</label>
+
+        <input
+          type="number"
+          class="form-control mt-2"
+          formControlName="currentNumber"
+          placeholder="Enter Current Number"
+        />
+      </div>
+
+      <!-- Permission -->
+      <div class="mb-2">
+        <label class="form-label">
+          Number Generation Type
+        </label>
+
+        <select
+          class="form-select"
+          formControlName="permission">
+
+          <option [ngValue]="1">Auto</option>
+          <option [ngValue]="2">Manually</option>
+
+        </select>
+      </div>
+
+    </form>
+
+  </mat-dialog-content>
+
+  <!-- Dialog Actions -->
+  <mat-dialog-actions class="mat-mdc-dialog-actions-align-end">
+
+   <button
+  type="button"
+  class="btn btn-sm btn-primary me-2"
+  (click)="onSubmit()"
+  [disabled]="isSaving || addEditForm.invalid">
+
+  <i class="fas fa-check fa-sm text-white-50"></i>
+
+  {{ isSaving
+    ? 'Saving...'
+    : (isEditMode
+      ? 'Update Payment Receipt Heading'
+      : 'Add Payment Receipt Heading') }}
+
+</button>
+
+    <button
+  type="button"
+  mat-dialog-close
+  class="btn btn-sm btn-danger"
+  [disabled]="isSaving">
+  <i class="fas fa-times fa-sm text-white-50"></i>
+  Cancel
+</button>
+
+  </mat-dialog-actions>
+
+</div>

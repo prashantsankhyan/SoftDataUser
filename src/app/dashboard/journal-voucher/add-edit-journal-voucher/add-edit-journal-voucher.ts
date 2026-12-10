@@ -598,7 +598,11 @@ ngOnInit(): void {
   this.companyId = loggedUser.companyId;
   this.userName = loggedUser.username;
 
-  this.genralVoucherId = Number(this.data?.id || 0);
+  // this.genralVoucherId = Number(this.data?.id || 0);
+ this.genralVoucherId = Number(
+  this.data?.id || this.data?.RefId || this.data?.VoucherId || 0
+);
+
 
   // 1. Create form first
   this.makeForm();

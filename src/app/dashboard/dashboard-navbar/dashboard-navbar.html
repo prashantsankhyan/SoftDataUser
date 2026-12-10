@@ -77,7 +77,9 @@
                         <a class="collapse-item" routerLink="./agentMaster"  routerLinkActive="active" style="font-family: system-ui;font-weight:500">Agent Master</a>
                          <a class="collapse-item" routerLink="./categoryMaster" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Category Master</a>
                       <a class="collapse-item"routerLink="./transportMaster" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Transport Master</a>
-                       <a class="collapse-item" routerLink='./headingMaster' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading Master</a>
+                      <a class="collapse-item"routerLink="./paymentReceiptHeading" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Payment Receipt Heading</a>
+                      
+                      <a class="collapse-item" routerLink='./headingMaster' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Heading Master</a>
                        <a class="collapse-item" routerLink='./dNoteHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Debit Note Heading</a>
                        <a class="collapse-item" routerLink='./cNoteHeading' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Credit Note Heading</a>
                        <a class="collapse-item"routerLink="./gstVat" routerLinkActive="active" style="font-family: system-ui;font-weight:500">GST VAT Master</a>
@@ -107,13 +109,14 @@
               
               <div id="collapsePages"  class="collapse"[class.show]="isTransactionDropdownOpen" aria-labelledby="headingPages" data-parent="#accordionSidebar">
                   <div class="bg-white  collapse-inner rounded" style="margin-top: -10px;">
-                     <a class="collapse-item" routerLink="./sale" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Sale </a>
+                     <a class="collapse-item" routerLink="./sale" routerLinkActive="active" target="_blank" style="font-family: system-ui;font-weight:500">Sale </a>
                       <a class="collapse-item" routerLink="./purchaseMaster" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Purchase </a>
+                      <a class="collapse-item"routerLink="./paymentReceipt"  routerLinkActive="active" style="font-family: system-ui;font-weight:500">Payment/Receipt Voucher </a>
                          <a class="collapse-item" routerLink='./dabitNote' routerLinkActive="active" style="font-family: system-ui;font-weight:500">Debit Note</a>
                      <a class="collapse-item" routerLink="./creditNote" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Credit Note </a>
                       <a class="collapse-item" routerLink="./journalVoucher" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Journal Voucher </a>
                                             <a class="collapse-item" routerLink="./stockManagement" routerLinkActive="active" style="font-family: system-ui;font-weight:500">Stock Management </a>
-                       <a class="collapse-item"routerLink="./paymentReceipt"  routerLinkActive="active" style="font-family: system-ui;font-weight:500">Payment/Receipt Voucher </a>
+                       
                       
                     
                   </div>

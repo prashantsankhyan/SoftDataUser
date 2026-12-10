@@ -2535,6 +2535,7 @@ this.isLoading = false;
         invoiceNo: d.InvoiceNo ?? '',
         shipTo: d.ShipTo ?? '',
         accountId: d.AccountId,
+        purchaseRemarks:d.purchaseRemarks,
 
         invoiceDate: d.InvoiceDate ? this.safeDate(d.InvoiceDate) : '',
         claimDate: new Date(),
@@ -3044,6 +3045,7 @@ claimDate: [new Date()],
   value1: [0],
   otherCharge1: [0],
   extraAmount: [0],
+  purchaseRemarks:[''],
 
   purchaseInvoiceDetails: this.fb.array([])
   /** ✅ FORM ARRAY */

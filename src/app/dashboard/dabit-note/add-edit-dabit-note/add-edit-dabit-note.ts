@@ -2581,6 +2581,7 @@ this.addEditForm.patchValue({
   packingNo: d.PackingNo ?? '',
   docuThru: d.DocuThru ?? '',
   station: d.Station ?? '',
+  dabitNoteRemarks:d.DabitNoteRemarks ?? '',
   rgpNo: d.RGPNo ?? '',
 
   billNo: d.BillNo ?? '',
@@ -3032,6 +3033,7 @@ makeForm(): void {
     grNo: [''],
     orderNo: [''],
     vehicle: [''],
+    dabitNoteRemarks:[''],
     formNo: [''],
     weight: [''],
     creditDays: [''],
