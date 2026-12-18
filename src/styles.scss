@@ -36,3 +36,12 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+.compact-field {
+  --mat-form-field-container-height: 42px;
+  --mat-form-field-container-vertical-padding: 8px;
+
+  .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex .mat-mdc-floating-label:not(.mdc-floating-label--float-above) {
+    top: calc(var(--mat-form-field-container-height, 42px) / 2);
+    transform: translateY(-50%);
+  }
+}

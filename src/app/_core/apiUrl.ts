@@ -188,7 +188,8 @@ getTypeOfJournalVoucheType:'SoftDataAPI/journalVoucherType',
  getJouralVoucherByCompanyId:'SoftDataAPI/GetVoucherByCompanyId',
  addEditJournalVoucher:'SoftDataAPI/add-edit-journal-voucher',
  getJournalVoucherById:'SoftDataAPI/GetVoucherById',
- deleteJournalVoucherById:'SoftDataAPI/DeleteVoucher'
+ deleteJournalVoucherById:'SoftDataAPI/DeleteVoucher',
+ modifiedLedger:'SoftDataAPI/paymentRecepitAllDetails'
 
 
 

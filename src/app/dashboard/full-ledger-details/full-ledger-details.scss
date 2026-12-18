@@ -1,61 +1,230 @@
-
-.ledger-report {
-  background: #fff;
-  border: 1px solid #e1e7ef;
-  border-radius: 8px;
-  padding: 18px;
+:host {
+  display: block;
+  color: #1e293b;
+  font-size: 13px;
 }
 
-.ledger-title {
+.ledger-page {
+  background: #f3f6fa;
+  min-height: 100%;
+  padding: 10px 14px;
+}
+
+/* Shared Card Container */
+.ledger-filter-card,
+.ledger-report-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.ledger-filter-card {
+  padding: 10px 14px 12px;
+  margin-bottom: 10px;
+}
+
+.card-top-bar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  padding: 10px 5px 18px;
-  border-bottom: 2px solid #dce4ef;
-  margin-bottom: 15px;
+  justify-content: space-between;
+  margin-bottom: 8px;
 }
 
-.ledger-title-left h4 {
-  font-size: 19px;
-  font-weight: 800;
-  color: #24364b;
-  margin-bottom: 7px;
-}
-
-.account-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: #28669d;
-}
-
-.ledger-period {
-  font-size: 12px;
-  color: #77869a;
-  margin-top: 5px;
-}
-
-.ledger-title-right {
-  display: flex;
-  gap: 25px;
-}
-
-.ledger-info {
-  display: flex;
-  flex-direction: column;
+.card-heading {
+  display: inline-flex;
+  align-items: center;
   gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #1e293b;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: #0284c7;
+  }
 }
 
-.ledger-info span {
-  font-size: 11px;
-  color: #77869a;
+.card-hint {
+  font-size: 0.7rem;
+  color: #64748b;
 }
 
-.ledger-info strong {
-  color: #26384e;
-  font-size: 14px;
+/* Single-Row Filter Bar */
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
+.filter-field {
+  --mat-form-field-container-height: 32px;
+  --mat-form-field-container-vertical-padding: 5px;
+
+  ::ng-deep {
+    .mat-mdc-form-field-subscript-wrapper {
+      display: none;
+    }
+
+    .mat-mdc-text-field-wrapper {
+      height: 32px;
+      padding: 0 8px;
+      background: #ffffff;
+    }
+
+    .mat-mdc-form-field-infix {
+      min-height: 32px;
+      padding-top: 6px;
+      padding-bottom: 6px;
+      font-size: 0.76rem;
+    }
+
+    .mat-mdc-floating-label:not(.mdc-floating-label--float-above) {
+      top: 16px;
+      transform: translateY(-50%);
+      font-size: 0.74rem;
+      color: #64748b;
+    }
+
+    .mdc-floating-label--float-above {
+      font-size: 0.66rem;
+    }
+
+    .mat-mdc-input-element {
+      font-size: 0.76rem;
+      color: #0f172a;
+    }
+  }
+}
+
+.field-account {
+  flex: 1.4 1 190px;
+}
+
+.field-date {
+  flex: 0.8 1 125px;
+}
+
+.field-search {
+  flex: 1.3 1 180px;
+}
+
+.filter-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-search,
+.btn-reset,
+.btn-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 5px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+  white-space: nowrap;
+
+  mat-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-search {
+  background: #1956a6;
+  color: #ffffff;
+  border: 1px solid #1956a6;
+
+  &:hover {
+    background: #144485;
+  }
+}
+
+.btn-reset {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+
+  &:hover {
+    background: #f8fafc;
+  }
+}
+
+/* Report Header & Action Buttons */
+.ledger-report-card {
+  padding: 10px 0 0;
+  overflow: hidden;
+}
+
+.report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px 10px;
+  flex-wrap: wrap;
+}
+
+.report-subtitle {
+  font-size: 0.7rem;
+  color: #64748b;
+  margin-top: 1px;
+  padding-left: 21px;
+}
+
+.export-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-pdf {
+  background: #fff5f5;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+
+  &:hover:not(:disabled) {
+    background: #fee2e2;
+  }
+}
+
+.btn-print {
+  background: #f0f9ff;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+
+  &:hover:not(:disabled) {
+    background: #e0f2fe;
+  }
+}
+
+.btn-excel {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+
+  &:hover:not(:disabled) {
+    background: #dcfce7;
+  }
+}
+
+/* Ledger Table */
 .table-scroll {
   width: 100%;
   overflow-x: auto;
@@ -63,315 +232,220 @@
 
 .ledger-table {
   width: 100%;
-  min-width: 950px;
   border-collapse: collapse;
-  margin-bottom: 0;
-  font-size: 12px;
+  font-size: 0.74rem;
+
+  thead th {
+    background: #e9eef5;
+    color: #334155;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 6px 8px;
+    border-top: 1px solid #dbe2ec;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+  }
+
+  tbody td,
+  tfoot td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #eef2f6;
+    vertical-align: middle;
+    line-height: 1.2;
+  }
 }
 
-.ledger-table th {
-  background: #e9eff7;
-  color: #34465c;
-  font-weight: 800;
-  white-space: nowrap;
-  padding: 11px 10px;
-  border: 1px solid #d5dfeb;
+.col-date {
+  width: 96px;
 }
 
-.ledger-table td {
-  padding: 9px 10px;
-  border: 1px solid #e1e7ef;
-  vertical-align: middle;
+.col-vch-type {
+  width: 112px;
 }
 
-.date-column {
-  width: 110px;
+.col-amount {
+  width: 112px;
 }
 
-.voucher-column {
-  width: 125px;
-}
-
-.voucher-no-column {
-  width: 150px;
-}
-
-.amount-column {
-  width: 125px;
-}
-
-.type-column {
-  width: 65px;
+.col-type {
+  width: 60px;
 }
 
 .opening-row {
-  background: #eaf3ff;
+  background: #f8fafc;
+  font-size: 0.74rem;
+
+  .opening-icon {
+    color: #0284c7;
+    font-weight: 700;
+    margin-right: 4px;
+  }
+}
+
+.ledger-row {
   cursor: pointer;
+  background: #ffffff;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: #f8fafc;
+  }
+}
+
+/* Compact GST / Journal Sub-rows */
+.sub-detail-row {
+  background: #fcfcfd;
   font-weight: 600;
+
+  td {
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+    font-size: 0.69rem !important;
+    color: #475569;
+  }
 }
 
-.opening-row:hover {
-  background: #dceaff;
-}
-
-.opening-account {
-  color: #61758d;
-}
-
-.main-ledger-row {
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.main-ledger-row:hover {
-  background: #f0f5fb;
-}
-
-.voucher-sale {
-  background: #f6faff;
-}
-
-.voucher-purchase {
-  background: #fffaf3;
-}
-
-.voucher-credit {
-  background: #f3fbf5;
-}
-
-.voucher-debit {
-  background: #fff6f5;
-}
-
-.voucher-journal {
-  background: #f8f4ff;
-}
-
-.voucher-payment {
-  background: #f5f8fc;
-}
-
-.particular-main {
-  color: #2d3f55;
-  font-weight: 650;
-}
-
-.particular-narration {
-  color: #8290a1;
-  font-size: 11px;
-  margin-top: 3px;
-}
-
-.voucher-badge {
-  display: inline-block;
-  background: #eaf0f7;
-  color: #455c76;
-  padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.voucher-number {
-  font-weight: 600;
-  color: #42658b;
-  white-space: nowrap;
-}
-
-.amount-cell {
-  text-align: right;
+.date-cell {
+  color: #475569;
+  font-size: 0.72rem;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.debit-cell {
-  color: #c0392b;
-}
-
-.credit-cell {
-  color: #16804a;
-}
-
-.balance-cell {
-  color: #263b55;
-  font-weight: 700;
-}
-
-.balance-type {
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.balance-type.dr {
-  color: #16804a;
-}
-
-.balance-type.cr {
-  color: #c0392b;
-}
-
-.detail-heading-row td {
-  background: #f2f6fb;
-  border-bottom: 0;
-  padding-top: 7px;
-  padding-bottom: 5px;
-}
-
-.detail-heading {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  color: #3975ad;
-}
-
-.detail-heading mat-icon {
-  width: 17px;
-  height: 17px;
-  font-size: 17px;
-}
-
-.journal-heading {
-  color: #8056a9;
-}
-
-.gst-row td,
-.journal-row td {
-  background: #fafbfd;
-  border-top: 0;
-  border-bottom: 1px dashed #dfe6ee;
-  font-size: 11px;
-}
-
-.child-particular {
-  padding-left: 30px !important;
-  color: #61738a;
-}
-
-.child-dot {
-  display: inline-block;
-  height: 6px;
-  width: 6px;
-  background: #4487c3;
-  border-radius: 50%;
-  margin-right: 7px;
-}
-
-.journal-dot {
-  background: #9368ba;
-}
-
-.detail-amount {
-  color: #536c88;
+.particular-title {
   font-weight: 600;
+  font-size: 0.74rem;
+  color: #0f172a;
+  line-height: 1.2;
 }
 
-.ledger-total td {
-  background: #e8eff7;
-  color: #26384e;
-  font-weight: 800;
-  border-top: 2px solid #bdcbdc;
-  padding: 12px 10px;
+.particular-sub {
+  font-size: 0.65rem;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-top: 1px;
+  line-height: 1.15;
 }
 
-.empty-ledger {
-  text-align: center;
-  padding: 35px !important;
-  color: #8795a7;
+.vch-type-cell {
+  color: #334155;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  font-size: 12px;
+    font-weight: 600;
 }
 
-.empty-ledger mat-icon {
-  display: block;
-  margin: 0 auto 8px;
-  font-size: 30px;
-  height: 30px;
-  width: 30px;
+.amount-debit {
+  color: #dc2626;
+  font-weight: 500;
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 500;
+    font-size: small;
 }
 
-.empty-account {
-  text-align: center;
-  padding: 60px 20px;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 8px;
-  color: #78879a;
+.amount-credit {
+  color: #16a34a;
+  font-weight: 500;
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 500;
+    font-size: small;
 }
 
-.empty-account mat-icon {
-  font-size: 42px;
-  height: 42px;
-  width: 42px;
-  color: #8ba0b9;
-}
-
-.empty-account h5 {
-  color: #34465c;
-  margin-top: 12px;
+.amount-balance {
+  color: #0f172a;
   font-weight: 700;
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+      font-size: small;
+    font-weight: 600;
 }
 
-.ledger-footer {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid #e1e7ef;
-  margin-top: 12px;
-  padding-top: 10px;
-  font-size: 10px;
-  color: #8491a2;
+.type-pill {
+  display: inline-block;
+  min-width: 24px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.3;
+
+  &.pill-dr {
+    background: #fee2e2;
+    color: #dc2626;
+  }
+
+  &.pill-cr {
+    background: #dcfce7;
+    color: #16a34a;
+  }
+}
+
+.total-row {
+  background: #f8fafc;
+
+  td {
+    border-top: 1px solid #cbd5e1;
+    border-bottom: none;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+
+.total-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #334155;
+  letter-spacing: 0.03em;
+}
+
+.empty-row {
+  text-align: center;
+  color: #64748b;
+  font-size: 0.74rem;
+  padding: 16px 10px !important;
 }
 
 .spinner-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
   display: flex;
   justify-content: center;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.7);
+  padding: 20px 0;
 }
 
-@media (max-width: 768px) {
-  .ledger-title {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+.empty-account-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 22px 14px;
+  text-align: center;
+  font-size: 0.76rem;
 
-  .ledger-title-right {
-    flex-wrap: wrap;
-  }
-
-  .ledger-report {
-    padding: 10px;
+  mat-icon {
+    color: #0284c7;
+    margin-bottom: 4px;
   }
 }
 
 @media print {
-  .ledger-report {
-    border: none;
+  .ledger-page {
     padding: 0;
+    background: #ffffff;
   }
 
-  .ledger-table {
-    min-width: 100%;
-    font-size: 9px;
+  .ledger-filter-card,
+  .export-btn-group,
+  .empty-account-card,
+  .spinner-overlay {
+    display: none !important;
   }
 
-  .ledger-table th,
-  .ledger-table td {
-    padding: 5px;
-  }
-
-  .opening-row,
-  .main-ledger-row,
-  .gst-row,
-  .journal-row {
-    break-inside: avoid;
-  }
-
-  .ledger-title {
-    break-inside: avoid;
+  .ledger-report-card {
+    border: none;
+    box-shadow: none;
   }
 }

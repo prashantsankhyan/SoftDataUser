@@ -1,0 +1,424 @@
+
+<div class="ledger-page">
+
+  <!-- FILTERS -->
+  <div class="ledger-filter-card">
+    <div class="card-top-bar">
+      <div class="card-heading">
+        <mat-icon>filter_alt</mat-icon>
+        <span>Ledger Filters</span>
+      </div>
+      <span class="card-hint">Select account and reporting period</span>
+    </div>
+
+    <div class="filter-row">
+
+  <mat-form-field appearance="outline" class="filter-field field-account">
+
+  <mat-label>Search Account</mat-label>
+
+  <input
+    matInput
+    #accountInput
+    [(ngModel)]="accountSearchText"
+    [matAutocomplete]="auto"
+    (ngModelChange)="applyFilter()"
+    placeholder="Type account name..."
+    autocomplete="off"
+  />
+
+  <mat-autocomplete
+    #auto="matAutocomplete"
+    [displayWith]="displayAccount"
+    [autoActiveFirstOption]="true"
+    (optionSelected)="onSelectAccount($event.option.value)">
+
+    <mat-option
+      *ngFor="let account of listOfData"
+      [value]="account">
+
+      {{ account.accountName }}
+
+    </mat-option>
+
+    <mat-option
+      *ngIf="listOfData.length === 0"
+      disabled>
+
+      No account found
+
+    </mat-option>
+
+  </mat-autocomplete>
+
+</mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field field-date">
+        <mat-label>From Date</mat-label>
+        <input matInput [(ngModel)]="fromDate"
+          (input)="formatDateInput('from')" maxlength="10"
+          placeholder="From Date" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field field-date">
+        <mat-label>To Date</mat-label>
+        <input matInput [(ngModel)]="toDate"
+          (input)="formatDateInput('to')"
+          (keyup.enter)="applyLedgerFilter()"
+          maxlength="10" placeholder="To Date" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field field-search">
+        <mat-label>Search Ledger</mat-label>
+        <input matInput [(ngModel)]="ledgerSearchText"
+          (ngModelChange)="onLedgerSearchChange()"
+          (keyup.enter)="applyLedgerFilter()"
+          placeholder="Narration, Voucher No, Type..." />
+
+        <button mat-icon-button matSuffix
+          *ngIf="ledgerSearchText"
+          (click)="clearLedgerSearch()" type="button">
+          <mat-icon>close</mat-icon>
+        </button>
+      </mat-form-field>
+
+      <div class="filter-btn-group">
+        <button type="button" class="btn-search"
+          (click)="applyLedgerFilter()">
+          <mat-icon>search</mat-icon>
+          Search
+        </button>
+
+        <button type="button" class="btn-reset"
+          (click)="clearLedgerFilter()">
+          <mat-icon>refresh</mat-icon>
+          Reset
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div *ngIf="showSpinner" class="spinner-overlay">
+    <mat-spinner diameter="40"></mat-spinner>
+  </div>
+
+  <!-- REPORT -->
+  <div id="print-section" class="ledger-report-card"
+    *ngIf="!showSpinner && selectedAccount">
+
+    <!-- HEADER -->
+     <!-- LEDGER DISPLAY OPTIONS -->
+<div class="ledger-detail-options">
+
+  <mat-checkbox
+    [(ngModel)]="showItemDetails"
+    color="primary">
+    Show Item Details
+  </mat-checkbox>
+
+  <mat-checkbox
+    [(ngModel)]="showAllDetails"
+    color="primary">
+    Show GST & Journal Details
+  </mat-checkbox>
+
+</div>
+    <div class="report-header">
+      <div class="report-title-section">
+        <div class="card-heading">
+          <mat-icon>list_alt</mat-icon>
+          <span>Ledger Report</span>
+        </div>
+        <div class="report-subtitle">Transaction statement</div>
+      </div>
+
+      <div class="export-btn-group">
+        <button type="button" class="btn-export btn-pdf"
+          (click)="exportToPDF()" [disabled]="!selectedAccount || showSpinner">
+          <mat-icon>picture_as_pdf</mat-icon> PDF
+        </button>
+
+        <button type="button" class="btn-export btn-print"
+          (click)="printLedger()" [disabled]="!selectedAccount || showSpinner">
+          <mat-icon>print</mat-icon> Print
+        </button>
+
+        <button type="button" class="btn-export btn-excel"
+          (click)="exportToExcel()" [disabled]="!selectedAccount || showSpinner">
+          <mat-icon>table_view</mat-icon> Excel
+        </button>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-scroll">
+      <table class="ledger-table">
+
+        <thead>
+          <tr>
+            <th class="col-date">DATE</th>
+            <th class="col-particulars">PARTICULARS</th>
+            <th class="col-vch-type">VCH. TYPE</th>
+            <th class="col-amount text-end">DEBIT</th>
+            <th class="col-amount text-end">CREDIT</th>
+            <th class="col-amount text-end">BALANCE</th>
+            <th class="col-type text-center">TYPE</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <!-- OPENING BALANCE -->
+          <tr class="opening-row">
+            <td></td>
+            <td>
+              <span class="opening-icon">&raquo;</span>
+              <strong>Opening Balance: {{ accountName }}</strong>
+            </td>
+            <td>Opening</td>
+
+            <td class="text-end amount-debit">
+              {{ openingType === 'DR' ? (openingBalance | number:'1.2-2') : '' }}
+            </td>
+
+            <td class="text-end amount-credit">
+              {{ openingType === 'CR' ? (openingBalance | number:'1.2-2') : '' }}
+            </td>
+
+            <td class="text-end amount-balance">
+              {{ openingBalance | number:'1.2-2' }}
+            </td>
+
+            <td class="text-center">
+              <span class="type-pill"
+                [class.pill-dr]="openingType === 'DR'"
+                [class.pill-cr]="openingType === 'CR'">
+                {{ openingType }}
+              </span>
+            </td>
+          </tr>
+
+          <!-- TRANSACTIONS -->
+          <ng-container *ngFor="let item of filteredLedgerData; trackBy: trackByLedger">
+
+            <!-- MAIN ROW -->
+            <tr *ngIf="item.SourceType?.toUpperCase() !== 'OPENING'"
+              class="ledger-row"
+              [ngClass]="getVoucherClass(item)"
+              (click)="onLedgerRowClick(item)">
+
+              <td class="date-cell">
+                {{ item.ReceiptDate | date:'dd-MM-yyyy' }}
+              </td>
+
+              <td>
+                <div class="particular-title">
+                  
+               {{ item.Particulars || item.Narration || '---' }}
+                  <span class="voucher-inline"
+                    *ngIf="item.Particulars === 'Payment / Receipt'">
+                    {{ item.AccountNameText }}
+                  </span>
+                </div>
+              </td>
+
+              <td class="vch-type-cell">
+                {{ item.VoucherType || item.SourceType || '-' }}
+              </td>
+
+              <td class="text-end amount-debit">
+                <ng-container *ngIf="item.Debit > 0">
+                  {{ item.Debit | number:'1.2-2' }}
+                </ng-container>
+              </td>
+
+              <td class="text-end amount-credit">
+                <ng-container *ngIf="item.Credit > 0">
+                  {{ item.Credit | number:'1.2-2' }}
+                </ng-container>
+              </td>
+
+              <td class="text-end amount-balance">
+                {{ item.Balance | number:'1.2-2' }}
+              </td>
+
+              <td class="text-center">
+                <span class="type-pill"
+                  [class.pill-dr]="item.BalanceType?.toUpperCase() === 'DR'"
+                  [class.pill-cr]="item.BalanceType?.toUpperCase() === 'CR'">
+                  {{ item.BalanceType?.toUpperCase() }}
+                </span>
+              </td>
+            </tr>
+
+            <!-- ITEM DETAILS -->
+  <!-- ITEM DETAILS -->
+<ng-container *ngIf="showItemDetails && item.ItemDetails?.length">
+
+  <tr
+    class="item-detail-row"
+    *ngFor="let detail of item.ItemDetails; trackBy: trackByItem">
+
+    <td colspan="7" class="item-particular-cell">
+
+      <div class="item-details">
+
+        <span class="item-name">
+          {{ detail.ItemName || ('Item ID: ' + detail.ItemId) }}
+        </span>
+
+        <span class="item-info">
+          <span class="item-label">Qty</span>
+          <span class="item-value">
+            {{ detail.Qty | number:'1.2-3' }}
+          </span>
+        </span>
+
+        <span class="item-info">
+          <span class="item-label">Rate</span>
+          <span class="item-value">
+            ₹{{ detail.Rate | number:'1.2-2' }}
+          </span>
+        </span>
+
+        <span class="item-info">
+          <span class="item-label">Amount</span>
+          <span class="item-value">
+            ₹{{ detail.RowTotal | number:'1.2-2' }}
+          </span>
+        </span>
+
+      </div>
+
+    </td>
+  </tr>
+
+</ng-container>
+            <!-- GST DETAILS -->
+            <ng-container *ngIf="showAllDetails && item.GSTDetails?.length">
+
+              <tr *ngFor="let gst of item.GSTDetails; trackBy: trackByGST"
+                class="sub-detail-row gst-detail-row">
+
+                <td></td>
+
+                <td class="gst-particular-cell">
+                  <div class="gst-detail-content">
+                    <span class="gst-name">
+                      {{ gst.Narration || 'GST Detail' }}
+                    </span>
+
+                    <strong class="gst-amount">
+                      {{ gst.RowTotal | number:'1.2-2' }}
+                    </strong>
+                  </div>
+                </td>
+
+                <td></td><td></td><td></td><td></td><td></td>
+              </tr>
+
+            </ng-container>
+
+            <!-- JOURNAL DETAILS -->
+           <ng-container *ngIf="showAllDetails && item.JournalDetails?.length">
+
+              <tr *ngFor="let jd of item.JournalDetails"
+                class="sub-detail-row journal-detail-row">
+
+                <td></td>
+
+                <td class="journal-particular-cell">
+                  <div class="journal-particular-content">
+
+                    <div class="journal-account-info">
+                      <strong>{{ jd.AccountName }}</strong>
+
+                      <span *ngIf="jd.Station">
+                        {{ jd.Station }}
+                      </span>
+
+                      <span *ngIf="jd.Narration" class="journal-narration">
+                        {{ jd.Narration }}
+                      </span>
+                    </div>
+
+                    <div class="journal-amount">
+                      <span *ngIf="jd.Debit > 0">
+                        Dr: {{ jd.Debit | number:'1.2-2' }}
+                      </span>
+
+                      <span *ngIf="jd.Credit > 0">
+                        Cr: {{ jd.Credit | number:'1.2-2' }}
+                      </span>
+                    </div>
+
+                  </div>
+                </td>
+
+                <td></td><td></td><td></td><td></td><td></td>
+              </tr>
+
+            </ng-container>
+
+          </ng-container>
+
+          <!-- EMPTY -->
+          <tr *ngIf="filteredLedgerData.length === 0">
+            <td colspan="7" class="empty-row">
+              No ledger transactions found for the selected criteria.
+            </td>
+          </tr>
+
+        </tbody>
+
+        <!-- FOOTER -->
+        <tfoot>
+          <tr class="total-row">
+
+            <td colspan="3" class="text-end total-label">
+              TOTAL:
+            </td>
+
+            <td class="text-end amount-debit fw-bold">
+              {{ totalDR | number:'1.2-2' }}
+            </td>
+
+            <td class="text-end amount-credit fw-bold">
+              {{ totalCR | number:'1.2-2' }}
+            </td>
+
+            <td class="text-end amount-balance fw-bold">
+              {{ closingBalance | number:'1.2-2' }}
+            </td>
+
+            <td class="text-center">
+              <span class="type-pill"
+                [class.pill-dr]="closingType === 'DR'"
+                [class.pill-cr]="closingType === 'CR'">
+                {{ closingType }}
+              </span>
+            </td>
+
+          </tr>
+        </tfoot>
+
+      </table>
+    </div>
+  </div>
+
+  <!-- EMPTY ACCOUNT -->
+  <div *ngIf="!showSpinner && !selectedAccount"
+    class="empty-account-card">
+
+    <mat-icon>account_balance</mat-icon>
+
+    <div class="fw-semibold">Select an Account</div>
+
+    <div class="text-muted small">
+      Search and choose an account above to view its ledger statement.
+    </div>
+  </div>
+
+</div>

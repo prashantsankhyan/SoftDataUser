@@ -1,0 +1,435 @@
+<div class="ledger-page">
+
+  <div class="ledger-content">
+
+    <!-- FILTER CARD -->
+    <div class="ledger-filter-card">
+
+      <div class="section-heading">
+        <div>
+          <i class="fas fa-filter"></i>
+          Ledger Filters
+        </div>
+
+        <small>Select account and reporting period</small>
+      </div>
+
+      <div class="row g-2 mt-2 align-items-center">
+
+        <!-- ACCOUNT -->
+        <div class="col-md-3">
+
+          <mat-form-field appearance="outline" class="compact-field w-100">
+
+            <mat-label>Search Account</mat-label>
+
+            <input
+              type="text"
+              matInput
+              [formControl]="accountControl"
+              [matAutocomplete]="auto"
+              placeholder="Type account name"
+            />
+
+            <mat-autocomplete
+              #auto="matAutocomplete"
+              [displayWith]="displayAccount"
+              (optionSelected)="onSelectAccount($event.option.value)">
+
+              <mat-option
+                *ngFor="let account of listOfData"
+                [value]="account">
+                {{ account.accountName }}
+              </mat-option>
+
+            </mat-autocomplete>
+
+          </mat-form-field>
+
+        </div>
+
+        <!-- FROM DATE -->
+        <div class="col-md-2">
+          <mat-form-field appearance="outline" class="compact-field w-100">
+            <mat-label>From Date</mat-label>
+
+            <input
+              matInput
+              [(ngModel)]="fromDate"
+              (input)="formatDateInput('from')"
+              maxlength="10"
+              placeholder="DD-MM-YYYY">
+          </mat-form-field>
+        </div>
+
+        <!-- TO DATE -->
+        <div class="col-md-2">
+          <mat-form-field appearance="outline" class="compact-field w-100">
+            <mat-label>To Date</mat-label>
+
+            <input
+              matInput
+              [(ngModel)]="toDate"
+              (input)="formatDateInput('to')"
+              (keyup.enter)="applyLedgerFilter()"
+              maxlength="10"
+              placeholder="DD-MM-YYYY">
+          </mat-form-field>
+        </div>
+
+        <!-- LEDGER SEARCH -->
+        <div class="col-md-3">
+          <mat-form-field appearance="outline" class="compact-field w-100">
+            <mat-label>Search Ledger</mat-label>
+
+            <input
+              matInput
+              [(ngModel)]="ledgerSearchText"
+             (keyup.enter)="onLedgerSearchChange()"
+  (ngModelChange)="onLedgerSearchChange()"
+              placeholder="Voucher / Narration">
+          </mat-form-field>
+        </div>
+
+        <!-- FILTER BUTTONS -->
+        <div class="col-md-2 filter-buttons" style="margin-top: 30px;">
+
+          <button
+            class="btn btn-search"
+            type="button"
+            (click)="applyLedgerFilter()">
+
+            <i class="fas fa-search"></i>
+            Search
+          </button>
+
+          <button
+            class="btn btn-reset"
+            type="button"
+            (click)="clearLedgerFilter()">
+
+            <i class="fas fa-undo"></i>
+            Reset
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ACTION TOOLBAR -->
+    <div class="ledger-actions">
+
+      <div class="action-left">
+        <span class="action-title">
+          <i class="fas fa-list-alt"></i>
+          Ledger Report
+        </span>
+
+        <span class="action-subtitle">
+          Transaction statement
+        </span>
+      </div>
+
+      <div class="action-right">
+
+        <!-- PDF -->
+        <button
+          class="btn-action btn-pdf"
+          type="button"
+         (click)="exportToPDF()"
+          [disabled]="!selectedAccount">
+
+          <i class="fas fa-file-pdf"></i>
+          PDF
+        </button>
+
+        <!-- PRINT -->
+        <button
+          class="btn-action btn-print"
+          type="button"
+          (click)="printLedger()"
+          [disabled]="!selectedAccount">
+
+          <i class="fas fa-print"></i>
+          Print
+        </button>
+
+        <!-- EXCEL -->
+        <button
+          class="btn-action btn-excel"
+          type="button"
+          (click)="exportToExcel()"
+          [disabled]="!selectedAccount">
+
+          <i class="fas fa-file-excel"></i>
+          Excel
+        </button>
+
+      </div>
+    </div>
+
+    <!-- LEDGER TABLE -->
+    <div
+      id="print-section"
+      class="table-responsive ledger-table-wrapper"
+    >
+
+      <!-- PRINT HEADING -->
+      <div class="ledger-print-heading">
+
+        <h5>LEDGER REPORT</h5>
+
+        <h6>{{accountName}}</h6>
+
+        <small>
+          From: {{fromDate || 'All'}}
+          &nbsp; | &nbsp;
+          To: {{toDate || 'All'}}
+        </small>
+
+      </div>
+
+      <table class="table ledger-table">
+
+        <!-- TABLE HEADER -->
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Particulars</th>
+            <th>Vch. Type</th>
+            <th>Vch. No.</th>
+            <th class="text-end">Debit</th>
+            <th class="text-end">Credit</th>
+            <th class="text-end">Balance</th>
+            <th>Type</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <!-- OPENING BALANCE -->
+          <tr class="opening-balance">
+
+            <td>-</td>
+
+            <td>
+              <strong>
+                <i class="fas fa-angle-double-right"></i>
+                Opening Balance: {{accountName}}
+              </strong>
+            </td>
+
+            <td>Opening</td>
+
+            <td>-</td>
+
+            <td class="text-end text-danger">
+              {{ openingType === 'DR' ? ((openingBalance || 0) | number:'1.2-2') : '' }}
+            </td>
+
+            <td class="text-end text-success">
+              {{ openingType === 'CR' ? ((openingBalance || 0) | number:'1.2-2') : '' }}
+            </td>
+
+            <td class="text-end fw-bold">
+              {{ (openingBalance || 0) | number:'1.2-2' }}
+            </td>
+
+            <td>
+              <span class="balance-type" [ngClass]="openingType === 'DR' ? 'type-dr' : 'type-cr'">
+                {{openingType}}
+              </span>
+            </td>
+
+          </tr>
+
+          <!-- TRANSACTIONS -->
+          <ng-container
+            *ngFor="let item of listOfReceiptData; trackBy: trackByLedger">
+
+            <!-- MAIN TRANSACTION -->
+            <tr
+              *ngIf="item.SourceType !== 'OPENING'"
+              class="ledger-row"
+              [ngClass]="getVoucherClass(item)"
+              (click)="onLedgerRowClick(item)">
+
+              <td class="date-cell">
+                {{item.ReceiptDate | date:'dd-MM-yyyy'}}
+              </td>
+
+              <td>
+                <strong class="particular-name">
+                  {{item.Particulars || item.Narration || '---'}}
+                </strong>
+
+                <small
+                  *ngIf="item.Narration && item.Narration !== item.Particulars"
+                  class="d-block text-muted narration-text">
+                  {{item.Narration}}
+                </small>
+              </td>
+
+              <td>
+                <span class="voucher-label">
+                  {{item.VoucherType}}
+                </span>
+              </td>
+
+              <td class="voucher-number">
+                {{item.VoucherNo}}
+              </td>
+
+              <td class="text-end text-danger amount-cell">
+                {{item.Debit > 0 ? (item.Debit | number:'1.2-2') : ''}}
+              </td>
+
+              <td class="text-end text-success amount-cell">
+                {{item.Credit > 0 ? (item.Credit | number:'1.2-2') : ''}}
+              </td>
+
+              <td class="text-end amount-cell fw-bold">
+                {{item.Balance | number:'1.2-2'}}
+              </td>
+
+              <td>
+                <span
+                  class="balance-type"
+                  [ngClass]="item.BalanceType === 'DR' ? 'type-dr' : 'type-cr'">
+                  {{item.BalanceType}}
+                </span>
+              </td>
+
+            </tr>
+
+            <!-- GST DETAILS -->
+            <tr
+              *ngFor="let gst of item.GSTDetails; trackBy: trackByGST"
+              class="gst-detail-row">
+
+              <td></td>
+
+              <td class="ps-3">
+                <i class="fas fa-level-up-alt me-1"></i>
+                {{gst.Narration || 'GST Detail'}}
+              </td>
+
+              <td>GST Detail</td>
+
+              <td></td>
+
+              <td></td>
+
+              <td></td>
+
+              <td class="text-end amount-cell">
+                {{gst.RowTotal | number:'1.2-2'}}
+              </td>
+
+              <td></td>
+
+            </tr>
+
+            <!-- JOURNAL DETAILS -->
+            <tr
+              *ngFor="let jd of item.JournalDetails; trackBy: trackByJournal"
+              class="journal-detail-row">
+
+              <td></td>
+
+              <td class="ps-3">
+                <strong>{{jd.AccountName || ''}}</strong>
+
+                <small class="d-block text-muted narration-text">
+                  {{jd.Narration || ''}}
+                </small>
+              </td>
+
+              <td>Journal Account</td>
+
+              <td></td>
+
+              <td class="text-end text-danger amount-cell">
+                {{jd.Debit > 0 ? (jd.Debit | number:'1.2-2') : ''}}
+              </td>
+
+              <td class="text-end text-success amount-cell">
+                {{jd.Credit > 0 ? (jd.Credit | number:'1.2-2') : ''}}
+              </td>
+
+              <td></td>
+
+              <td></td>
+
+            </tr>
+
+          </ng-container>
+
+          <!-- EMPTY TRANSACTIONS -->
+          <tr *ngIf="listOfReceiptData.length === 0">
+            <td colspan="8" class="empty-table-message">
+              <i class="fas fa-folder-open"></i>
+              No ledger transactions found
+            </td>
+          </tr>
+
+        </tbody>
+
+        <!-- TOTALS -->
+        <tfoot>
+
+          <tr class="ledger-totals">
+
+            <td colspan="4" class="text-end">
+              TOTAL:
+            </td>
+
+            <td class="text-end text-danger">
+              {{totalDR | number:'1.2-2'}}
+            </td>
+
+            <td class="text-end text-success">
+              {{totalCR | number:'1.2-2'}}
+            </td>
+
+            <td class="text-end">
+              {{closingBalance | number:'1.2-2'}}
+            </td>
+
+            <td>
+              <span
+                class="balance-type"
+                [ngClass]="closingType === 'DR' ? 'type-dr' : 'type-cr'">
+                {{closingType}}
+              </span>
+            </td>
+
+          </tr>
+
+        </tfoot>
+
+      </table>
+    </div>
+
+    <!-- NO ACCOUNT SELECTED -->
+    <div
+      *ngIf="!showSpinner && !selectedAccount"
+      class="empty-ledger">
+
+      <div class="empty-ledger-icon">
+        <i class="fas fa-book-open"></i>
+      </div>
+
+      <h6>Select an Account</h6>
+
+      <p>
+        Please select an account from the filter above
+        to view its ledger transactions.
+      </p>
+
+    </div>
+
+  </div>
+
+</div>

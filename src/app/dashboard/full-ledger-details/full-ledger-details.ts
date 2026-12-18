@@ -1,6 +1,6 @@
 
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component } from '@angular/core';
+import {  Component,ChangeDetectorRef } from '@angular/core';
 import { MaterialModule } from '../../material.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { NgxPrintModule } from 'ngx-print';
@@ -15,6 +15,7 @@ import { AddEditPaymentReceipt } from '../payment-receipt/add-edit-payment-recei
 
 import * as ExcelJS from 'exceljs';
 import * as FileSaver from 'file-saver';
+
 
 @Component({
   selector: 'app-full-ledger-details',
@@ -60,24 +61,21 @@ export class FullLedgerDetails {
   fromDate = '';
   toDate = '';
 
-  constructor(
-    private api: AllApiService,
-    private cdr: ChangeDetectorRef,
-    private dialog: MatDialog
-  ) {}
+constructor(
+  private api: AllApiService,
+  private dialog: MatDialog,
+  private cdr: ChangeDetectorRef
+) {}
 
   // =====================================================
   // INITIALIZATION
   // =====================================================
 
-  ngOnInit(): void {
-    this.getLoggedUser();
-    this.getPermissions();
-
-    setTimeout(() => {
-      this.getAllData();
-    });
-  }
+ ngOnInit(): void {
+  this.getLoggedUser();
+  this.getPermissions();
+  this.getAllData();
+}
 
   // =====================================================
   // USER DETAILS
@@ -121,46 +119,63 @@ export class FullLedgerDetails {
   // GET ALL ACCOUNTS
   // =====================================================
 
+
+
+// =====================================================
+  // GET ALL ACCOUNTS
+  // =====================================================
+
   getAllData(): void {
+    if (this.companyId == null) {
+      console.error('CompanyId is not available');
+      this.listOfData = [];
+      this.originalList = [];
+      this.showSpinner = false;
+      this.cdr.markForCheck();
+      return;
+    }
 
     this.showSpinner = true;
-    this.cdr.detectChanges();
+    this.cdr.markForCheck();
 
-    this.api.getAllDataId(
-      ApiUrl.listOfAccount,
-      this.companyId
-    ).subscribe({
-
+    this.api.getAllDataId(ApiUrl.listOfAccount, this.companyId).subscribe({
       next: (res: any) => {
+        try {
+          const accounts = Array.isArray(res?.data)
+            ? res.data
+            : Array.isArray(res)
+              ? res
+              : [];
 
-        if (!res?.data || !Array.isArray(res.data)) {
+          this.originalList = accounts
+            .filter(
+              (x: any) =>
+                Number(x.companyId) === 0 ||
+                Number(x.companyId) === Number(this.companyId)
+            )
+            .sort((a: any, b: any) =>
+              String(a.accountName || '').localeCompare(
+                String(b.accountName || '')
+              )
+            );
+
+          this.listOfData = [...this.originalList];
+        } catch (error) {
+          console.error('Account List Processing Error:', error);
           this.listOfData = [];
           this.originalList = [];
-          return;
+        } finally {
+          this.showSpinner = false;
+          this.cdr.markForCheck();
         }
-
-        const filtered = res.data.filter((x: any) =>
-          Number(x.companyId) === 0 ||
-          Number(x.companyId) === Number(this.companyId)
-        );
-
-        this.originalList = filtered.sort((a: any, b: any) =>
-          (a.accountName || '').localeCompare(b.accountName || '')
-        );
-
-        this.listOfData = [...this.originalList];
-
       },
-
       error: (err: any) => {
         console.error('Account API Error:', err);
-      },
-
-      complete: () => {
+        this.listOfData = [];
+        this.originalList = [];
         this.showSpinner = false;
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       }
-
     });
   }
 
@@ -461,99 +476,84 @@ export class FullLedgerDetails {
   // GET FULL LEDGER DETAILS
   // =====================================================
 
-getPaymentReceiptDataByAccountId(id: number): void {
 
-  if (!id) {
-    this.clearLedgerData();
-    return;
-  }
+// =====================================================
+  // GET FULL LEDGER DETAILS
+  // =====================================================
 
-  this.showSpinner = true;
-  this.cdr.detectChanges();
-
-  const params: any = {
-    searchText: this.ledgerSearchText?.trim() || null,
-    fromDate: this.convertToApiDate(this.fromDate),
-    toDate: this.convertToApiDate(this.toDate)
-  };
-
-  this.api.getWithParams(
-    `${ApiUrl.fullLadgerDetaisls}/${id}`,
-    params
-  ).subscribe({
-
-    next: (res: any) => {
-
-      if (!res?.success || !res?.data) {
-        this.clearLedgerData();
-        return;
-      }
-
-      let ledger: any;
-
-      try {
-        ledger = typeof res.data === 'string'
-          ? JSON.parse(res.data)
-          : res.data;
-      } catch (error) {
-        console.error('Ledger JSON Parsing Error:', error);
-        this.clearLedgerData();
-        return;
-      }
-
-      if (!ledger || typeof ledger !== 'object') {
-        this.clearLedgerData();
-        return;
-      }
-
-      // ACCOUNT INFORMATION
-      this._id = ledger._id || id;
-      this.accountName = ledger.accountName || '';
-
-      // OPENING BALANCE INFORMATION
-      this.openingBalance = Number(ledger.opBalance) || 0;
-
-      this.openingType = String(
-        ledger.openingBalanceType || ''
-      ).toUpperCase();
-
-      // CLOSING BALANCE INFORMATION
-      this.closingBalance = Number(ledger.clsBalance) || 0;
-
-      this.closingType = String(
-        ledger.closingBalanceType || ''
-      ).toUpperCase();
-
-      // ONLY API DETAILS ARRAY
-      // Opening row is also included in this array.
-      this.listOfReceiptData = Array.isArray(ledger.Details)
-        ? ledger.Details
-        : [];
-
-      this.calculateTotals(this.listOfReceiptData);
-
-    },
-
-    error: (err: any) => {
-
-      console.error('Ledger API Error:', err);
-
+  getPaymentReceiptDataByAccountId(id: number): void {
+    if (!id || id <= 0) {
       this.clearLedgerData();
-
       this.showSpinner = false;
-      this.cdr.detectChanges();
-
-    },
-
-    complete: () => {
-
-      this.showSpinner = false;
-      this.cdr.detectChanges();
-
+      this.cdr.markForCheck();
+      return;
     }
 
-  });
-}
+    this.showSpinner = true;
+    this.cdr.markForCheck();
+
+    const params = {
+      searchText: this.ledgerSearchText?.trim() || null,
+      fromDate: this.convertToApiDate(this.fromDate),
+      toDate: this.convertToApiDate(this.toDate)
+    };
+
+    this.api
+      .getWithParams(`${ApiUrl.fullLadgerDetaisls}/${id}`, params)
+      .subscribe({
+        next: (res: any) => {
+          try {
+            let ledger = res?.data;
+
+            if (typeof ledger === 'string') {
+              ledger = JSON.parse(ledger);
+            }
+
+            if (!res?.success || !ledger || typeof ledger !== 'object') {
+              this.clearLedgerData();
+              return;
+            }
+
+            // Account Information
+            this._id = Number(ledger?._id ?? id);
+            this.accountName =
+              ledger?.accountName || this.selectedAccount?.accountName || '';
+
+            // Opening Balance
+            this.openingBalance = Number(ledger?.opBalance ?? 0);
+            this.openingType = String(
+              ledger?.openingBalanceType || ''
+            ).toUpperCase();
+
+            // Closing Balance
+            this.closingBalance = Number(ledger?.clsBalance ?? 0);
+            this.closingType = String(
+              ledger?.closingBalanceType || ''
+            ).toUpperCase();
+
+            // Ledger Details
+            this.listOfReceiptData = Array.isArray(ledger?.Details)
+              ? ledger.Details
+              : [];
+
+            this.calculateTotals(this.listOfReceiptData);
+          } catch (error) {
+            console.error('Ledger Response Error:', error);
+            this.clearLedgerData();
+          } finally {
+            this.showSpinner = false;
+            this.cdr.markForCheck();
+          }
+        },
+        error: (err: any) => {
+          console.error('Ledger API Error:', err);
+          this.clearLedgerData();
+          this.showSpinner = false;
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
 
   // =====================================================
   // CALCULATE TOTALS
@@ -647,18 +647,14 @@ getPaymentReceiptDataByAccountId(id: number): void {
 
     });
 
-    dialogRef.afterClosed().subscribe(result => {
-
+   dialogRef.afterClosed().subscribe(result => {
       if (result) {
-
         const selectedId = this.getAccountId(this.selectedAccount);
-
         if (selectedId) {
           this.getPaymentReceiptDataByAccountId(selectedId);
         }
-
       }
-
+      this.cdr.markForCheck();
     });
   }
 
